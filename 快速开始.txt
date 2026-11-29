@@ -1,4 +1,4 @@
-﻿JASP-Bridge 0.3.5 安装说明（2026-11-28）
+﻿基于 MCP 协议的 Agent 平台 JASP 插件（jasp-bridge）0.3.5 安装说明（2026-11-28）
 
 这是文档和便携安装包。WorkBuddy 实际加载的是：
 %USERPROFILE%\.workbuddy\jasp-bridge
@@ -29,7 +29,7 @@
 见 SUPPORT-DEEPSEEK-DOUBAO.md 和 configs\README.md。
 
 图文版：docs\visual-guide.pdf
-详细功能、话术与常见坑：GUIDE.md
+详细功能、话术与常见坑：GUIDE.zh-CN.md（英文版 GUIDE.md）
 示例数据：examples\demo.csv、examples\factor-demo.csv、examples\mixed-demo.csv
 
 前提：

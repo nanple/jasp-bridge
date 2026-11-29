@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- 将对外中文标题定为《基于 MCP 协议的 Agent 平台 JASP 插件》，英文标题定为 JASP Plugin for MCP Agent Platforms。仓库与包名仍为 `jasp-bridge`，版本仍为 0.3.5。
+- GitHub 默认 README 改为英文；中文版保留为 `README.zh-CN.md`。实用指南提供英文 `GUIDE.md` 与中文 `GUIDE.zh-CN.md`，文首互相链接。
+
 ## 0.3.5 - 2026-11-28
 
 只有数据、不清楚实验设计时，也会先给出描述统计和可确认的候选方法；同时修复 Windows 上相关/回归的非法正则、把「每人一行」的宽表误判成长格式，以及描述统计表出现 `[object Object]` 的问题。分析类型仍为 **22 类**，MCP 工具仍为 **16 个**，版本号是 **0.3.5**，不是 3.0.0。这不是新方法包。

@@ -1,121 +1,123 @@
-# JASP-Bridge
+# JASP Plugin for MCP Agent Platforms
 
-以 **WorkBuddy 为对话入口**、**JASP 为统计引擎**的 MCP 插件。用户在 WorkBuddy 里用自然语言提需求，插件把需求整理成可确认的分析计划，再调用本机 JASP/R 执行，最后把结果以 Markdown 表格 + APA 报告提示返回对话。
+[English](README.md) | [中文](README.zh-CN.md)
 
-> 当前状态（0.3.5，2026-11-28）：**22 类**可运行分析，**16 个** MCP 工具。本版不是新方法包。只有数据、还不清楚实验设计时，也会先给出描述统计，并列出几种说得通、需确认后才执行的候选方法。同时修复了 Windows 上相关/回归的非法正则、把「每人一行」的宽表误判成长格式，以及描述统计表出现 `[object Object]` 的问题。可以说「组内」等设计用语，并用「反应时」等口语对上 `rt` 这类列名；未点名方法时，插件会对照已加载的表格给出可确认的建议。量表总分只作为建议，不会自动计算或反向计分。多因素组内设计目前仍不能跑。生成的 `.jasp` 会把结果表中的编码列名（`jaspColumnN`）还原为原始变量名，并写入变量标题与 SPSS 值标签。描述统计默认关闭 Shapiro-Wilk 与矩阵散点图；用户明确要求时仍可打开。可直接加载 Excel（`.xlsx` / `.xls`）和 SPSS（`.sav`）。统计数字、表、图和 `.jasp` 只由本机 JASP 引擎产生，宿主只负责转发和展示。其中 `RegressionLinear`、配对 t、ANCOVA、ANOVA 仍标 beta。本机没有 R/jaspTools 时会进入 **dry-run**，只生成可复现工件，不产生统计数字。
+An MCP plugin that uses **WorkBuddy as the chat front end** and **JASP as the statistics engine** (repository and package name: `jasp-bridge`). You describe what you need in natural language inside WorkBuddy; the plugin turns that into a confirmable analysis plan, runs it with local JASP/R, and returns the results as Markdown tables plus APA-style reporting hints.
+
+> Current status (0.3.5, 2026-11-28): **22** runnable analysis types and **16** MCP tools. This release is not a new methods pack. Even when you only have a dataset and the experimental design is still unclear, the plugin first provides descriptives and lists a few plausible candidate methods that run only after you confirm them. This release also fixes an illegal regular-expression issue for correlation and regression on Windows, a bug that misclassified one-row-per-person wide tables as long format, and `[object Object]` values in descriptives tables. You can use design language such as “within-subjects” (组内), and colloquial names such as “reaction time” (反应时) can be matched to columns like `rt`. When you do not name a method, the plugin still offers confirmable suggestions based on the loaded table. Scale totals are suggestions only; the plugin does not compute them or reverse-score items automatically. Multifactor within-subjects designs still cannot be run. Generated `.jasp` files restore encoded column names (`jaspColumnN`) in result tables to the original variable names, and they write variable titles and SPSS value labels. Descriptives turn Shapiro-Wilk and the matrix scatter plot off by default; you can still turn them on when you ask. Excel (`.xlsx` / `.xls`) and SPSS (`.sav`) files can be loaded directly. Statistics, tables, plots, and `.jasp` files are produced only by the local JASP engine; the host only forwards and displays them. `RegressionLinear`, paired *t*, ANCOVA, and ANOVA are still marked beta. If local R/jaspTools is unavailable, the plugin falls back to **dry-run**: it writes reproducible artifacts but does not produce statistics.
 >
-> 源码与 Release：https://github.com/nanple/jasp-bridge
-> 随包实用指南见 [GUIDE.md](GUIDE.md)，图文版见 `docs/visual-guide.pdf`，示例数据在 `examples/demo.csv`、`examples/factor-demo.csv`、`examples/mixed-demo.csv`。
-> WorkBuddy 实际加载的是 `~/.workbuddy/jasp-bridge`，不是桌面上的交付文件夹。
-> 非 WorkBuddy 宿主（DeepSeek/豆包/千问）见 [SUPPORT-DEEPSEEK-DOUBAO.md](SUPPORT-DEEPSEEK-DOUBAO.md) 和 `configs/`。
+> Source and releases: https://github.com/nanple/jasp-bridge
+> The bundled user guide is [GUIDE.md](GUIDE.md). A visual walkthrough is in `docs/visual-guide.pdf`. Sample data files are in `examples/demo.csv`, `examples/factor-demo.csv`, and `examples/mixed-demo.csv`.
+> WorkBuddy actually loads `~/.workbuddy/jasp-bridge`, not a delivery folder on the desktop.
+> For non-WorkBuddy hosts (DeepSeek, Doubao, Qwen), see [SUPPORT-DEEPSEEK-DOUBAO.md](SUPPORT-DEEPSEEK-DOUBAO.md) and `configs/`.
 
 ---
 
-## JASP 介绍
+## About JASP
 
-[JASP](https://jasp-stats.org/) 是由阿姆斯特丹大学支持的开源统计软件，面向科研与教学，界面友好，点选即可完成分析，结果会随选项即时更新。本插件是 WorkBuddy 与本机 JASP 之间的桥接器：在对话里用自然语言提出分析需求，由插件整理成可确认的计划，再调用 JASP 输出表格、图形和 `.jasp` 文件。统计数字始终来自 JASP，而不是宿主 AI 自行计算。
+[JASP](https://jasp-stats.org/) is an open-source statistics program supported by the University of Amsterdam. It is aimed at research and teaching, with a friendly point-and-click interface and results that update as you change options. This plugin is a bridge between WorkBuddy and a local JASP installation: you request an analysis in natural language, the plugin turns it into a confirmable plan, and JASP produces tables, plots, and `.jasp` files. The numbers always come from JASP, not from the host AI.
 
-### 界面与结果
+### Interface and results
 
-以下截图来自 [JASP 官网](https://jasp-stats.org/)。
+The screenshots below are from the [JASP website](https://jasp-stats.org/).
 
-**主界面。** 顶部是分析模块，左侧是选项，右侧会随勾选即时显示结果。
+**Main window.** Analysis modules are at the top, options are on the left, and results appear on the right as you select options.
 
-![JASP 主界面：分析选项与结果同屏显示](docs/images/jasp-main-interface.png)
+![JASP main window: analysis options and results on the same screen](docs/images/jasp-main-interface.png)
 
-**分析结果。** 假设检验、效应量与图形可以一起给出，改选项后输出会马上更新。
+**Analysis results.** Hypothesis tests, effect sizes, and plots can be shown together, and the output updates immediately when you change options.
 
-![JASP 分析结果：表格与图形随选项即时更新](docs/images/jasp-results.png)
+![JASP analysis results: tables and plots update as options change](docs/images/jasp-results.png)
 
-**`.jasp` 示例文件。** 官方数据图书馆同时提供数据和已经做好的分析；打开 `.jasp` 即可看到数据、选项和结果。本插件也会写出可在 JASP 中打开的 `.jasp` 文件。
+**Example `.jasp` files.** The official data library ships both datasets and ready-made analyses; opening a `.jasp` file shows the data, options, and results. This plugin also writes `.jasp` files that you can open in JASP.
 
-![JASP 数据图书馆中的示例 .jasp 文件](docs/images/jasp-file-examples.png)
+![Example .jasp files in the JASP data library](docs/images/jasp-file-examples.png)
 
-### 与 SPSS 的对比
+### Comparison with SPSS
 
-JASP 免费开源，结果随选项即时更新，假设检验与效应量同时给出，通常不必写语法（点选即可），由社区持续迭代。SPSS 需要商业授权，分析流程相对固定，结果往往在独立输出窗口中一次性生成。本插件选择对接 JASP，是为了在本机得到可打开、可复核的分析，并保持免费开源。
-
----
-
-## 1. 它解决什么
-
-- **对话直接驱动 JASP**：不用记菜单路径，也不用学 R 语法。
-- **先计划后执行**：变量映射、方法选择、前提检查先给用户确认，避免"AI 直接算错变量"。
-- **数字只来自 JASP**：插件不生成统计量，只做计划、调用与格式化；WorkBuddy 负责解释与写作。
-- **数据不出本机**：`.csv` 快照、分析请求、结果都落在本地会话目录。
-- **可复现**：每次运行保存 `request.json` + `data.csv` + `run_analysis.R` + `result.json`。
+JASP is free and open source, updates results as options change, reports hypothesis tests and effect sizes together, usually does not require syntax (point-and-click is enough), and is maintained by a community. SPSS requires a commercial license, follows a more fixed analysis workflow, and often writes results once into a separate output window. This plugin targets JASP so you can get analyses that open and can be checked on your own machine, while remaining free and open source.
 
 ---
 
-## 2. 架构
+## 1. What it solves
+
+- **Drive JASP from chat:** you do not have to memorize menu paths or learn R syntax.
+- **Plan first, then run:** variable mappings, method choices, and assumption checks are shown for confirmation first, so the AI does not silently analyze the wrong variables.
+- **Numbers come only from JASP:** the plugin plans, calls, and formats; it does not invent statistics. WorkBuddy handles explanation and writing.
+- **Data stays on the machine:** CSV snapshots, analysis requests, and results are stored in a local session directory.
+- **Reproducible:** each run saves `request.json` + `data.csv` + `run_analysis.R` + `result.json`.
+
+---
+
+## 2. Architecture
 
 ```
-用户 ⇄ WorkBuddy（对话 / MCP Host）
-          │  stdio（command / args / env）
+You ⇄ WorkBuddy (chat / MCP host)
+          │  stdio (command / args / env)
           ▼
-   JASP-Bridge MCP Server（本仓库）
-   ├─ server.js        16 个工具、会话编排
-   ├─ plan/            自然语言 → 分析计划 → JASP 选项
-   ├─ data/            CSV/TSV/JSON/Excel/SPSS → 数据字典 + 快照
-   ├─ jasp/detect.js   JASP / Rscript / jaspTools 能力探测
-   ├─ jasp/rRunner.js  后台调用 Rscript（无头）
-   ├─ jasp/cliRunner.js 调用 JASP CLI 重放 .jasp 模板
-   └─ jasp/parse.js    结果表 → Markdown
+   jasp-bridge MCP server (this repository)
+   ├─ server.js        16 tools and session orchestration
+   ├─ plan/            natural language → analysis plan → JASP options
+   ├─ data/            CSV/TSV/JSON/Excel/SPSS → data dictionary + snapshot
+   ├─ jasp/detect.js   detect JASP / Rscript / jaspTools capabilities
+   ├─ jasp/rRunner.js  run Rscript in the background (headless)
+   ├─ jasp/cliRunner.js replay a .jasp template with the JASP CLI
+   └─ jasp/parse.js    result tables → Markdown
           │
           ▼
-   JASP（自带 R 引擎）或 Rscript + jaspTools
+   JASP (bundled R engine) or Rscript + jaspTools
 ```
 
-### 通信与数据流
+### Communication and data flow
 
-1. **WorkBuddy → 插件**：MCP stdio，工具参数走 JSON Schema 校验。
-2. **插件 → JASP**：
-   - **无头 R（默认）**：常驻 `scripts/worker.R` 只加载一次 `jaspTools`，之后通过 JSON 行协议连续执行分析；`scripts/run_analysis.R` 保留为一次性回退。
-   - **JASP CLI 模板重放**：对已有 `.jasp` 模板，调用 `JASP <template.jasp> --inputDataDir ... --outputDir ...` 换数据重跑并导出 HTML/PDF。
-   - **dry-run**：R 未就绪时只生成请求与脚本，不出数。
-3. **插件 → WorkBuddy**：Markdown 结果 + 工件路径；数值全部来自 JASP/R 返回。
+1. **WorkBuddy → plugin:** MCP over stdio, with tool arguments validated against JSON Schema.
+2. **Plugin → JASP:**
+   - **Headless R (default):** a persistent `scripts/worker.R` loads `jaspTools` once, then runs analyses over a JSON-lines protocol. `scripts/run_analysis.R` remains as a one-shot fallback.
+   - **JASP CLI template replay:** for an existing `.jasp` template, the plugin calls `JASP <template.jasp> --inputDataDir ... --outputDir ...` to rerun and export HTML/PDF.
+   - **dry-run:** if R is not ready, the plugin writes the request and scripts but does not produce numbers.
+3. **Plugin → WorkBuddy:** Markdown results plus artifact paths; every numeric value comes from JASP/R.
 
 ---
 
-## 3. 安装
+## 3. Installation
 
-### 3.1 一键安装（推荐，方案 B）
+### 3.1 One-click install (recommended, option B)
 
-从 GitHub Release 下载官方便携包 [jasp-bridge-0.3.5-portable.zip](https://github.com/nanple/jasp-bridge/releases/download/v0.3.5/jasp-bridge-0.3.5-portable.zip)，解压后在该目录运行：
+Download the official portable package [jasp-bridge-0.3.5-portable.zip](https://github.com/nanple/jasp-bridge/releases/download/v0.3.5/jasp-bridge-0.3.5-portable.zip) from the GitHub Release, unzip it, and run the following in that directory:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\install.ps1
 ```
 
-脚本会依次完成：
+The script will:
 
-1. 把插件复制到 `~/.workbuddy/jasp-bridge`；
-2. 定位本机 JASP（Store 版或桌面版）；
-3. 从本机 JASP 构建离线运行时（约 1.7 GB，首次较慢）；
-4. 写入 `~/.workbuddy/mcp.json`；
-5. 运行 `jasp_status` 自检。
+1. Copy the plugin to `~/.workbuddy/jasp-bridge`;
+2. Locate a local JASP install (Store or desktop);
+3. Build an offline runtime from that local JASP (about 1.7 GB; the first run is slower);
+4. Write `~/.workbuddy/mcp.json`;
+5. Run a `jasp_status` self-check.
 
-常用参数：
+Common parameters:
 
 ```powershell
-.\install.ps1 -SkipRuntime    # 已有运行时，跳过复制
-.\install.ps1 -Force          # 重建扁平库与模块结构
-.\install.ps1 -NoMcp          # 只安装，不写 mcp.json
-.\install.ps1 -JaspPath "<你的JASP安装目录>\JASPDesktop.exe"   # 非标准安装位置
+.\install.ps1 -SkipRuntime    # keep an existing runtime; skip the copy
+.\install.ps1 -Force          # rebuild the flattened library and module layout
+.\install.ps1 -NoMcp          # install only; do not write mcp.json
+.\install.ps1 -JaspPath "<your JASP install directory>\JASPDesktop.exe"   # non-standard location
 .\install.ps1 -NodePath "C:\Program Files\nodejs\node.exe"
 ```
 
-### 3.2 无头执行（离线运行时）
+### 3.2 Headless execution (offline runtime)
 
-推荐直接运行：
+The recommended command is:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\setup_runtime.ps1
 ```
 
-它会从本机 JASP 复制 `R` 与 `Modules` 到 `~/.workbuddy/jasp-bridge/runtime`，建立去重扁平库，并补齐 `jaspTools` 与模块入口。**不需要 GitHub、不需要单独安装 R**。
+It copies `R` and `Modules` from local JASP into `~/.workbuddy/jasp-bridge/runtime`, builds a deduplicated flattened library, and fills in `jaspTools` plus module entry points. **No GitHub access and no separate R install are required.**
 
-如果你已经有 R + `jaspTools`，也可以手动准备：
+If you already have R and `jaspTools`, you can also prepare them yourself:
 
 ```r
 install.packages("remotes")
@@ -123,44 +125,44 @@ remotes::install_github("jasp-stats/jaspTools")
 jaspTools::setupJaspTools()
 ```
 
-然后设置 `RSCRIPT` 与 `JASP_RUNTIME`，或在 `mcp.json` 里显式指定。
+Then set `RSCRIPT` and `JASP_RUNTIME`, or specify them explicitly in `mcp.json`.
 
-> 常驻 worker 首次启动需要加载 `jaspTools`，通常 5–10 秒；后续分析约 0.1–6 秒。首次冷启动可能更慢。描述统计默认关闭 Shapiro-Wilk 和矩阵散点图；这两项在题项较多时可能拖到数分钟，需要时再打开。
+> The persistent worker needs to load `jaspTools` on first start, usually 5–10 seconds; later analyses take about 0.1–6 seconds. A cold start can be slower. Descriptives turn Shapiro-Wilk and the matrix scatter plot off by default; with many items, those two options can take several minutes, so turn them on only when you need them.
 
-### 3.3 JASP（CLI 报告模式）
+### 3.3 JASP (CLI report mode)
 
-插件会自动探测两种安装：
+The plugin automatically detects two install types:
 
-- **传统安装**：`C:\Program Files\JASP\JASP.exe`
-- **Microsoft Store 安装**：通过 `Get-AppxPackage` 找到 `WindowsApps\...\JASPDesktop.exe`
+- **Traditional install:** `C:\Program Files\JASP\JASP.exe`
+- **Microsoft Store install:** `WindowsApps\...\JASPDesktop.exe`, found via `Get-AppxPackage`
 
-也可以手动指定：
+You can also set the path yourself:
 
 ```bat
 set JASP_PATH=C:\Program Files\JASP\JASP.exe
-:: 或者 Store 版
+:: or the Store build
 set JASP_PATH=C:\Program Files\WindowsApps\45842JASP.JASP_0.99.10.0_x64__wz6q9dg667qsj\JASPDesktop.exe
 ```
 
-`jasp_run_template` 使用 JASP 0.99.x 的 `--report` 模式：
+`jasp_run_template` uses the JASP 0.99.x `--report` mode:
 
 ```bat
-JASPDesktop.exe <template.jasp> --report <输出目录> --logToFile --timeOut=5
+JASPDesktop.exe <template.jasp> --report <output directory> --logToFile --timeOut=5
 ```
 
-会生成 `report.pdf`、`dashboard/index.html`、`dashboard/results.json`。注意：
+This produces `report.pdf`, `dashboard/index.html`, and `dashboard/results.json`. Note that:
 
-- 0.99.10 的 `--help` **没有** `--inputDataDir` / `--outputPdf`，所以不能用 CLI 直接换数据；模板会使用自身内嵌数据。
-- `--hide` 在该版本与 `--noSandbox` 组合时可能导致崩溃，默认不传。
+- In 0.99.10, `--help` **does not** list `--inputDataDir` / `--outputPdf`, so the CLI cannot swap in new data directly; the template uses its own embedded data.
+- Combining `--hide` with `--noSandbox` in that version can crash JASP, so `--hide` is not passed by default. Do not use `--hide` on Windows.
 
-### 3.4 接到 WorkBuddy
+### 3.4 Connect to WorkBuddy
 
-把 `mcp.json.example` 复制到：
+Copy `mcp.json.example` to:
 
-- 用户级：`~/.workbuddy/mcp.json`
-- 项目级：`<项目目录>/.workbuddy/mcp.json`
+- User-level: `~/.workbuddy/mcp.json`
+- Project-level: `<project directory>/.workbuddy/mcp.json`
 
-改成实际路径：
+Then edit it to use real paths:
 
 ```json
 {
@@ -178,235 +180,235 @@ JASPDesktop.exe <template.jasp> --report <输出目录> --logToFile --timeOut=5
 }
 ```
 
-不填 `JASP_PATH` 时会自动探测传统安装与 Store 安装。保存后重启 WorkBuddy，在 MCP 服务器列表看到绿色状态即可。之后直接说"帮我看看这份数据的描述统计"就会触发。
+If you omit `JASP_PATH`, the plugin automatically detects traditional and Store installs. Save the file, restart WorkBuddy, and wait until the MCP server list shows a green status. After that, saying “show me descriptives for this dataset” is enough to start.
 
 ---
 
-## 4. 工具清单
+## 4. Tool list
 
-| 工具 | 作用 |
+| Tool | Purpose |
 | --- | --- |
-| `jasp_status` | 环境自检，返回可用后端 |
-| `jasp_load_data` | 加载 CSV/TSV/JSON/Excel（.xlsx/.xls）/SPSS（.sav），建立会话 |
-| `jasp_ingest_data` | 从对话粘贴内容建数据集 |
-| `jasp_describe_data` | 变量字典、缺失、水平、描述统计 |
-| `jasp_list_methods` | 列出已封装方法与变量角色 |
-| `jasp_plan_analysis` | 对照已加载数据生成可确认的分析计划（可含方法建议、题项与因子结构，不执行） |
-| `jasp_confirm_plan` | 确认计划 |
-| `jasp_update_plan` | 增量修改变量/方法/选项 |
-| `jasp_run` | 提交执行，返回 `run_id` |
-| `jasp_run_status` | 轮询状态与日志尾部 |
-| `jasp_get_results` | 取 Markdown/JSON 结果，并返回 JASP 生成的图片 |
-| `jasp_export` | 导出 request / template / R 脚本 / Markdown / 结果 CSV / JASP 复现包 |
-| `jasp_progress` | 读取当前项目进度快照（阶段、已完成、下一步、待办、分析清单） |
-| `jasp_check_update` | 读取更新清单并比较版本，不下载 |
-| `jasp_download_update` | 下载更新 zip，校验 SHA256，解压后返回安装命令 |
-| `jasp_run_template` | 用 `.jasp` 模板调 JASP `--report` 生成 PDF/HTML |
+| `jasp_status` | Environment self-check; returns available backends |
+| `jasp_load_data` | Load CSV/TSV/JSON/Excel (`.xlsx`/`.xls`)/SPSS (`.sav`) and create a session |
+| `jasp_ingest_data` | Build a dataset from content pasted in the chat |
+| `jasp_describe_data` | Variable dictionary, missing values, levels, and descriptives |
+| `jasp_list_methods` | List packaged methods and variable roles |
+| `jasp_plan_analysis` | Build a confirmable analysis plan from the loaded data (may include method suggestions, items, and factor structure; does not run) |
+| `jasp_confirm_plan` | Confirm a plan |
+| `jasp_update_plan` | Incrementally change variables, methods, or options |
+| `jasp_run` | Submit the run and return a `run_id` |
+| `jasp_run_status` | Poll status and the log tail |
+| `jasp_get_results` | Fetch Markdown/JSON results and JASP-generated plots |
+| `jasp_export` | Export the request, template, R script, Markdown, result CSVs, or a JASP reproduction bundle |
+| `jasp_progress` | Read the current project progress snapshot (stage, completed work, next steps, todos, analysis inventory) |
+| `jasp_check_update` | Read the update manifest and compare versions; does not download |
+| `jasp_download_update` | Download the update zip, verify SHA256, extract it, and return an install command |
+| `jasp_run_template` | Run a `.jasp` template with JASP `--report` to produce PDF/HTML |
 
-### 当前支持的 22 类分析
+### Currently supported: 22 analysis types
 
-| 方法 | JASP 分析 | 状态 |
+| Method | JASP analysis | Status |
 | --- | --- | --- |
 | `descriptives` | `Descriptives` | stable |
 | `reliability` | `reliabilityUnidimensionalFrequentist` | stable |
 | `correlation` | `Correlation` | stable |
 | `ttest_independent` | `TTestIndependentSamples` | stable |
-| `paired_ttest` | `TTestPairedSamples` | beta（新封装） |
-| `ancova` | `Ancova` | beta（新封装） |
-| `anova` | `Anova` | beta（含事后比较、简单效应、预设/自定义对比） |
-| `rm_anova` | `AnovaRepeatedMeasures` | 实测通过（宽格式，单一被试内因子 + 可选组间因子） |
-| `process` | `ClassicProcess` | 实测通过（Model 1 / 4 / 6 / 7 / 8 / 14 / 15；可 FIML） |
-| `efa` | `exploratoryFactorAnalysis` | 实测通过（至少 3 个观测变量；KMO/Bartlett、载荷、碎石图） |
-| `pca` | `principalComponentAnalysis` | 实测通过（至少 3 个变量；特征值、碎石图、成分载荷） |
-| `cfa` | `confirmatoryFactorAnalysis` | 实测通过（未给因子结构时先给建议，确认后再跑） |
-| `sem` | `SEM` | 实测通过（未给语法时可先给建议测量模型，确认后再跑） |
-| `plssem` | `PLSSEM` | 实测通过（需 PLS 复合测量语法 + bootstrap CI） |
-| `mimic` | `MIMIC` | 实测通过（指标 ≥ 3，预测变量须为连续或二分） |
-| `latent_growth` | `LatentGrowthCurve` | 实测通过（至少 3 个连续重复测量变量） |
-| `mixed_lmm` | `MixedModelsLMM` | 实测通过（随机截距，可选随机斜率） |
-| `mixed_glmm` | `MixedModelsGLMM` | 实测通过（二项 / Poisson / 高斯族） |
-| `mixed_blmm` | `MixedModelsBLMM` | 实测通过（rstanarm；说“贝叶斯线性混合模型”） |
-| `mixed_bglmm` | `MixedModelsBGLMM` | 实测通过（Bernoulli / Poisson / 高斯等族） |
-| `process_bayesian` | `BayesianProcess` | 实测通过（同一套 Hayes 模型；说“贝叶斯中介/调节”） |
-| `regression` | `RegressionLinear` | beta（复杂模型项需在 GUI 固定） |
+| `paired_ttest` | `TTestPairedSamples` | beta (newly packaged) |
+| `ancova` | `Ancova` | beta (newly packaged) |
+| `anova` | `Anova` | beta (includes post hoc tests, simple effects, and preset/custom contrasts) |
+| `rm_anova` | `AnovaRepeatedMeasures` | empirically verified (wide format; a single within-subjects factor plus optional between-subjects factors) |
+| `process` | `ClassicProcess` | empirically verified (Model 1 / 4 / 6 / 7 / 8 / 14 / 15; FIML available) |
+| `efa` | `exploratoryFactorAnalysis` | empirically verified (at least 3 observed variables; KMO/Bartlett, loadings, scree plot) |
+| `pca` | `principalComponentAnalysis` | empirically verified (at least 3 variables; eigenvalues, scree plot, component loadings) |
+| `cfa` | `confirmatoryFactorAnalysis` | empirically verified (if no factor structure is given, a suggestion is offered first and the analysis runs only after confirmation) |
+| `sem` | `SEM` | empirically verified (if no syntax is given, a suggested measurement model can be offered first and the analysis runs only after confirmation) |
+| `plssem` | `PLSSEM` | empirically verified (requires PLS composite-measurement syntax + bootstrap CIs) |
+| `mimic` | `MIMIC` | empirically verified (at least 3 indicators; predictors must be continuous or dichotomous) |
+| `latent_growth` | `LatentGrowthCurve` | empirically verified (at least 3 continuous repeated-measures variables) |
+| `mixed_lmm` | `MixedModelsLMM` | empirically verified (random intercept; optional random slopes) |
+| `mixed_glmm` | `MixedModelsGLMM` | empirically verified (binomial / Poisson / Gaussian families) |
+| `mixed_blmm` | `MixedModelsBLMM` | empirically verified (rstanarm; say “Bayesian linear mixed model”) |
+| `mixed_bglmm` | `MixedModelsBGLMM` | empirically verified (Bernoulli / Poisson / Gaussian and similar families) |
+| `process_bayesian` | `BayesianProcess` | empirically verified (the same Hayes models; say “Bayesian mediation/moderation”) |
+| `regression` | `RegressionLinear` | beta (complex model terms may need to be fixed in the GUI) |
 
 ---
 
-## 5. 典型对话流程
+## 5. Typical conversation flow
 
 ```text
-用户：我有一份绩效数据，帮我看看满意度、年龄、工龄对绩效的影响，再比较性别差异。
+You: I have a performance dataset. Please look at how satisfaction, age, and tenure affect performance, and compare gender differences.
 
 WorkBuddy → jasp_load_data(path)
-插件：已加载 8 行 × 7 列；session_id = s_xxx
+Plugin: Loaded 8 rows × 7 columns; session_id = s_xxx
           ↓
-WorkBuddy → jasp_plan_analysis("描述统计 + 回归 + 性别差异")
-插件：计划 p_xxx：描述统计 → 相关 → 回归 → 独立样本 t 检验
-      变量映射：dependent=perf, covariates=[age,sat1], group=gender
-      需要确认：满意度题项 sat1–sat3 是否先做信度？
+WorkBuddy → jasp_plan_analysis("descriptives + regression + gender differences")
+Plugin: Plan p_xxx: descriptives → correlation → regression → independent-samples t-test
+      Variable mapping: dependent=perf, covariates=[age,sat1], group=gender
+      Needs confirmation: should reliability be run first on satisfaction items sat1–sat3?
           ↓
-用户：先做信度，再继续。
+You: Run reliability first, then continue.
           ↓
 WorkBuddy → jasp_update_plan(patch) → jasp_confirm_plan
 WorkBuddy → jasp_run → jasp_run_status → jasp_get_results
-插件：Markdown 表格 + APA 提示 + 工件路径
+Plugin: Markdown tables + APA-style hints + artifact paths
           ↓
-用户：共线性怎么写进讨论？
-WorkBuddy：基于同一会话结果解释，不重算。
+You: How should I write up the collinearity in the discussion?
+WorkBuddy: Explains from the same session results; does not rerun the analysis.
 ```
 
 ---
 
-## 6. 进度接口（让另一个助手接手）
+## 6. Progress API (so another assistant can take over)
 
-项目带一个只读 HTTP 端口，把当前进度直接暴露出来，别的机器人（grok bot / 另一个 IDE 会话）抓一次就能接手：
+The project exposes a read-only HTTP port with the current progress, so another bot (Grok Bot or another IDE session) can pick up the work from a single fetch:
 
 ```powershell
-npm run progress                      # 默认 127.0.0.1:8787
-npm run progress -- --host 0.0.0.0    # 允许局域网访问
+npm run progress                      # default 127.0.0.1:8787
+npm run progress -- --host 0.0.0.0    # allow LAN access
 npm run progress -- --port 9000
 ```
 
-| 端点 | 内容 |
+| Endpoint | Contents |
 | --- | --- |
-| `GET /progress.json` | 机器可读快照：阶段、已完成、下一步、已知问题、待办、22 类分析清单、最近改动文件、会话记录、安装副本漂移 |
-| `GET /progress.md` | 同一份内容的 Markdown 简报（含「在别的机器人里继续用的提示词」） |
-| `GET /handoff.md` `/readme.md` `/guide.md` `/changelog.md` | 文档原文 |
-| `GET /analyses.json` | 每个分析的关键字、JASP 分析名、变量角色 |
-| `GET /files?days=7` | 最近改动的文件与时间 |
-| `GET /tests?run=1` | 现场跑 `npm run smoke` 并返回通过/失败统计 |
-| `GET /sessions` | 插件记录的会话与运行 |
-| `POST /todos` | 写入待办清单（`{"content":"...","status":"pending"}`） |
+| `GET /progress.json` | Machine-readable snapshot: stage, completed work, next steps, known issues, todos, the 22-analysis inventory, recently changed files, session records, and install-copy drift |
+| `GET /progress.md` | The same content as a Markdown brief (including a prompt for continuing in another bot) |
+| `GET /handoff.md` `/readme.md` `/guide.md` `/changelog.md` | The raw documents |
+| `GET /analyses.json` | Keywords, JASP analysis names, and variable roles for each analysis |
+| `GET /files?days=7` | Recently changed files and timestamps |
+| `GET /tests?run=1` | Run `npm run smoke` on the spot and return pass/fail counts |
+| `GET /sessions` | Sessions and runs recorded by the plugin |
+| `POST /todos` | Write a todo item (`{"content":"...","status":"pending"}`) |
 
-MCP 侧也提供同名工具 `jasp_progress`（`format=markdown|json`），两种接入方式读到的是同一份 `PROGRESS.json` + 仓库现状。
-
----
-
-## 7. 关于 `.jasp` 文件
-
-`.jasp` **不是普通 JSON，而是 ZIP 归档**，内部包含：
-
-- `internal.sqlite`：数据与列元数据
-- `analyses.json`：分析注册表
-- `resources/N/jaspResults.json`：各分析结果
-
-`jasp_export(format=jasp)` 会生成真正的 `.jasp` 文件：写入分析选项，并在有对应成功运行时写入查看器结果（`status=complete`）和官方内部 `jaspResults`。可用 JASP 打开并 Refresh。无对应运行结果时，仍只写入数据与选项。
-
-此外仍会生成可复现工件（`request.json`、`run_analysis.R`、结果 CSV）和 JASP 复现包（bundle zip）。对已有 `.jasp` 模板，`jasp_run_template` 使用 `--report` 导出 PDF/HTML。需要说明：0.99.x 的 `--report` 是**导出模板中已有的分析结果**，不是用新数据重算；按当前 CLI，`--inputDataDir` 不可用。若要用新数据重算，请走无头 R + `jaspTools`，或在 JASP 图形界面中换数据后另存。
+The MCP side also exposes a matching tool, `jasp_progress` (`format=markdown|json`). Both paths read the same `PROGRESS.json` plus the current repository state.
 
 ---
 
-## 8. 已知限制
+## 7. About `.jasp` files
 
-- 数据文件支持 `.csv`、`.tsv`、`.json`、Excel（`.xlsx` / `.xls` / `.xlsm`）和 SPSS（`.sav`）。多工作表 Excel 默认读取第一张表，可用 `jasp_load_data` 的 `sheet` 参数指定表名或从 1 开始的序号。`.sav` 会保留变量标签、值标签和 measure 类型（`types` 仍可手动覆盖）。密码保护或加密的工作簿无法读取，需先取消密码；宏（`.xlsm`）只读数据、不会执行。旧版 `.xls` 对非常古老或带复杂对象的工作簿可能不兼容。内部仍会写成 CSV 快照再交给 JASP。
-- 类型推断不再仅凭唯一值数量：带小数的均分/总分视为 `scale`，1–5 / 1–7 题项仍为 `ordinal`，年龄等范围明显不是量表题的整数列为 `scale`。若仍需纠正，用 `types` 参数覆盖。
-- P0 只解析结果表，不解析图；图可通过 `jasp_run_template` 导出 HTML/PDF。
-- 重复测量 ANOVA 目前只封装**单一被试内因子**（多个水平用多列表示），可叠加 1–2 个组间因子；多因素被试内设计（如 2×3）需导出请求后手工扩展因子定义。
-- `rm_anova` 暂不支持自定义 contrast 与边际均值；需要时请在 JASP GUI 中补做。
-- Process 支持 Model 1 / 4 / 6 / 7 / 8 / 14 / 15；双调节、并行多中介尚未封装。对话中提到缺失或 FIML 时可用 FIML，否则默认 listwise。中介默认 1000 次 bootstrap，单次约 30–90 秒。
-- 简单效应支持一个调节因子，也可以加第二个调节因子（三因素）；数据需平衡，有空格子时 JASP 无法估计。对比支持预设类型（Helmert / 多项式 / 重复 / 差异 / 偏差 / 简单）与 `options.contrasts` + `options.customContrasts` 传入的任意系数矩阵。
-- EFA/PCA 至少需要 3 个观测变量。只说“做 EFA / CFA / SEM”且未指定题项或因子时，插件会根据列名、前缀和类型给出建议方案（明确标为建议，须确认后才执行）；也可继续显式传入 `options.factors` / `options.models`。这不是自动定稿，也不会在确认前开跑。
-- 混合模型支持 LMM、GLMM（二项 / Poisson / 高斯等）以及贝叶斯版本（MixedModelsBLMM / MixedModelsBGLMM）和贝叶斯 Process。分组因子必须是每组多观测的 ID 列。贝叶斯分析默认 MCMC 为 3 条链、500 次 burn-in、1000 次抽样，可能需要几分钟。
-- `anova` / `rm_anova` / `regression` 的复杂选项（`modelTerms`、`postHoc`）在不同 JASP 版本间结构可能变化；运行时若报"选项不存在"，按提示在 JASP GUI 核对后固定模板。
-- `jaspTools` 是开发/测试向工具链，内部函数（如 `resultsTables`）可能随版本变化；脚本已做 fallback walker。
-- 描述统计的 `shapiroWilkTest` 与 `matrixPlot` 默认关闭，与官方 JASP 一致。用户或计划显式打开、或对话中明确要求正态检验 / 矩阵散点图时仍会生效。分析变量达到或超过 15 个且仍打开这两项时，计划会提醒可能较慢，但不会取消明确要求。变量很多时建议按分量表分开跑。
-- 一次 `jasp_run` 只执行一个分析；多分析请生成多个计划并依次运行（WorkBuddy 可自动编排）。
-- **Store 版 JASP 的自带 R 位于 `WindowsApps`，受 ACL 限制，不能直接作为 `Rscript` 执行**；`setup_runtime.ps1` 会把它复制到 `~/.workbuddy/jasp-bridge/runtime` 后再使用。若复制失败，可改用独立 R。
-- Store 版 0.99.10 的 `--report` 不支持替换数据目录；`jasp_run_template` 的 `data_dir` 参数目前仅作兼容保留。
+A `.jasp` file is **not ordinary JSON; it is a ZIP archive**. Inside it you will find:
+
+- `internal.sqlite`: data and column metadata
+- `analyses.json`: the analysis registry
+- `resources/N/jaspResults.json`: results for each analysis
+
+`jasp_export(format=jasp)` writes a real `.jasp` file: it stores the analysis options, and when a matching successful run exists it also writes viewer results (`status=complete`) and the official internal `jaspResults`. You can open the file in JASP and Refresh. If there is no matching run result, only the data and options are written.
+
+The plugin still also writes reproducible artifacts (`request.json`, `run_analysis.R`, result CSVs) and a JASP reproduction bundle (a zip). For an existing `.jasp` template, `jasp_run_template` uses `--report` to export PDF/HTML. Note that `--report` in 0.99.x **exports the analyses already stored in the template**; it does not recompute them on new data. With the current CLI, `--inputDataDir` is not available. To recompute with new data, use headless R + `jaspTools`, or swap the data in the JASP GUI and save a new file.
 
 ---
 
-## 9. 故障排查
+## 8. Known limitations
 
-| 现象 | 处理 |
+- Supported data files are `.csv`, `.tsv`, `.json`, Excel (`.xlsx` / `.xls` / `.xlsm`), and SPSS (`.sav`). Multi-sheet Excel workbooks default to the first sheet; you can pass a sheet name or a 1-based index with the `sheet` argument of `jasp_load_data`. `.sav` files keep variable labels, value labels, and measure types (`types` can still override them manually). Password-protected or encrypted workbooks cannot be read; remove the password first. Macros (`.xlsm`) are read as cell data only and are not executed. Very old or object-heavy legacy `.xls` workbooks may be incompatible. Internally, the plugin still writes a CSV snapshot before handing the data to JASP.
+- Type inference no longer relies only on the number of unique values: means/totals with decimals are treated as `scale`, 1–5 / 1–7 items remain `ordinal`, and integer columns whose range is clearly not a scale item (such as age) are treated as `scale`. If a type still needs correction, override it with the `types` argument.
+- P0 parses result tables only, not plots; plots can be exported as HTML/PDF with `jasp_run_template`.
+- Repeated-measures ANOVA currently packages **a single within-subjects factor** (multiple levels as multiple columns) and can add 1–2 between-subjects factors. Multifactor within-subjects designs (for example 2×3) require exporting the request and extending the factor definition by hand.
+- `rm_anova` does not yet support custom contrasts or marginal means; do those in the JASP GUI when needed.
+- Process supports Model 1 / 4 / 6 / 7 / 8 / 14 / 15. Dual moderation and parallel multiple mediation are not packaged yet. FIML is available when the conversation mentions missing data or FIML; otherwise the default is listwise. Mediation defaults to 1,000 bootstrap samples and usually takes about 30–90 seconds.
+- Simple effects support one moderator, and a second moderator can be added (three-factor designs). The data must be balanced; JASP cannot estimate empty cells. Contrasts support preset types (Helmert / polynomial / repeated / difference / deviation / simple) and arbitrary coefficient matrices passed through `options.contrasts` + `options.customContrasts`.
+- EFA/PCA need at least 3 observed variables. If you only say “run EFA / CFA / SEM” without specifying items or factors, the plugin suggests a plan from column names, prefixes, and types (clearly marked as a suggestion; it runs only after confirmation). You can still pass `options.factors` / `options.models` explicitly. Suggestions are not treated as confirmed fact, and nothing starts before confirmation.
+- Mixed models support LMM, GLMM (binomial / Poisson / Gaussian and similar families), Bayesian versions (MixedModelsBLMM / MixedModelsBGLMM), and Bayesian Process. The grouping factor must be an ID column with multiple observations per group. Bayesian analyses default to MCMC with 3 chains, 500 burn-in iterations, and 1,000 samples, which may take several minutes.
+- Complex options for `anova` / `rm_anova` / `regression` (`modelTerms`, `postHoc`) can differ in structure across JASP versions. If a run reports that an option does not exist, check the keys in the JASP GUI as prompted and lock down a template.
+- `jaspTools` is a development/testing toolchain; internal functions such as `resultsTables` may change across versions. The scripts include a fallback walker.
+- Descriptives turn `shapiroWilkTest` and `matrixPlot` off by default, matching official JASP. They still run if a user or plan turns them on explicitly, or if the conversation clearly asks for a normality test or a matrix scatter plot. If there are 15 or more analysis variables and these options remain on, the plan warns that the run may be slow, but it will not cancel an explicit request. With many variables, run subscales separately.
+- Each `jasp_run` executes one analysis. For multiple analyses, create multiple plans and run them in sequence (WorkBuddy can orchestrate this).
+- **The R bundled with Store JASP lives under `WindowsApps` and is restricted by ACLs, so it cannot be used directly as `Rscript`.** `setup_runtime.ps1` copies it to `~/.workbuddy/jasp-bridge/runtime` first. If the copy fails, you can use a standalone R instead.
+- `--report` in Store 0.99.10 does not support replacing the data directory; the `data_dir` argument of `jasp_run_template` is kept only for compatibility.
+
+---
+
+## 9. Troubleshooting
+
+| Symptom | What to do |
 | --- | --- |
-| `JASP: 未找到` | 设置 `JASP_PATH`，或在 WorkBuddy 的 MCP 环境变量里写绝对路径 |
-| Store 版已安装但未识别 | 运行 `npm run status`；插件会通过 `Get-AppxPackage` 探测 `JASPDesktop.exe`，也可手动指定 `JASP_PATH` |
-| `jaspTools: 未安装` | 按 3.2 安装**独立 R**；Store 版自带 R 不能被外部调用 |
-| `jasp_run` 返回 dry-run | 正常降级：R 未就绪。安装后重跑 |
-| 描述统计很慢 | 默认已关闭 Shapiro-Wilk 与矩阵散点图。若显式打开且变量数 ≥ 15，计划会提醒可能较慢；可关掉这两项或按分量表分开跑 |
-| `选项不存在` | 用 `jasp_export(format=request)` 看实际请求，在 JASP GUI 核对键名；或用 `jaspTools::analysisOptions("分析名")` 列默认键 |
-| 中文变量名异常 | 确保 CSV 为 UTF-8；JASP 侧列名大小写敏感 |
-| 模板报告无输出 | 确认 `report.complete`/`report.pdf`；不要同时传 `--hide` 与 `--noSandbox`；也可先手动跑一次 `JASPDesktop.exe --help` |
+| `JASP: 未找到` (JASP not found) | Set `JASP_PATH`, or put an absolute path in WorkBuddy’s MCP environment variables |
+| Store JASP is installed but not detected | Run `npm run status`. The plugin looks for `JASPDesktop.exe` via `Get-AppxPackage`; you can also set `JASP_PATH` manually |
+| `jaspTools: 未安装` (not installed) | Follow section 3.2 to install a **standalone R**. The R bundled with Store JASP cannot be called from outside |
+| `jasp_run` returns dry-run | This is the normal fallback when R is not ready. Install the runtime and rerun |
+| Descriptives are very slow | Shapiro-Wilk and the matrix scatter plot are off by default. If you turned them on and there are 15 or more variables, the plan warns that the run may be slow; turn them off or run subscales separately |
+| “Option does not exist” | Use `jasp_export(format=request)` to inspect the actual request and check the key names in the JASP GUI; or list default keys with `jaspTools::analysisOptions("analysis name")` |
+| Unusual Chinese variable names | Make sure the CSV is UTF-8; JASP column names are case-sensitive |
+| Template report has no output | Check `report.complete`/`report.pdf`. Do not pass `--hide` and `--noSandbox` together, and do not use `--hide` on Windows. You can also run `JASPDesktop.exe --help` once by hand |
 
 ---
 
-## 10. 路线图
+## 10. Roadmap
 
-- **当前（0.3.5）**：只有数据、不清楚实验设计时，也会先给出描述统计和可确认的候选方法。同时修复了 Windows 上相关/回归的非法正则、把「每人一行」的宽表误判成长格式，以及描述统计表出现 `[object Object]` 的问题。仍为 22 类分析、16 个 MCP 工具，不是新方法包。0.3.4 已提高对实验描述和数据列的可识别度（组内/组间等设计用语、口语别名对列名、未点名方法时的可确认建议）。量表总分只作为建议，不会自动计算；多因素组内设计目前仍不能跑。0.3.3 已让生成的 `.jasp` 把结果表中的编码列名还原为原始变量名，并写入变量标题与值标签。0.3.2 已将描述统计的 Shapiro-Wilk 与矩阵散点图改为默认关闭。0.3.1 已支持直接读取 Excel 和 SPSS。宿主应展示插件返回的表、图和 `.jasp`，不要自行计算。
-- **下一步（3.0 仍未做部分）**：测量等值、元分析、功效分析、更接近 APA 的表格、更稳定地打开 `.jasp` 文件；已经画进 PNG 的图若仍显示编码名，可在 JASP 中 Refresh。以及更完整的缺失值策略（FIML）。
+- **Current (0.3.5):** Even when you only have a dataset and the experimental design is still unclear, the plugin first provides descriptives and confirmable candidate methods. This release also fixes an illegal regular-expression issue for correlation and regression on Windows, a bug that misclassified one-row-per-person wide tables as long format, and `[object Object]` values in descriptives tables. There are still 22 analysis types and 16 MCP tools; this is not a new methods pack. 0.3.4 already improved recognition of experimental descriptions and data columns (design language such as within- / between-subjects, colloquial aliases for column names, and confirmable suggestions when no method is named). Scale totals are suggestions only and are not computed automatically; multifactor within-subjects designs still cannot be run. 0.3.3 already restores encoded column names in generated `.jasp` result tables to the original variable names, and writes variable titles and value labels. 0.3.2 already turned Shapiro-Wilk and the matrix scatter plot off by default in descriptives. 0.3.1 already added direct Excel and SPSS loading. The host should display the tables, plots, and `.jasp` files returned by the plugin, and should not compute the statistics itself.
+- **Next (still not done for 3.0):** measurement invariance, meta-analysis, power analysis, more APA-like tables, and more reliable opening of `.jasp` files. If a plot already rendered as a PNG still shows encoded names, Refresh it in JASP. Also a more complete missing-data strategy (FIML).
 
 ---
 
-## 11. 开发
+## 11. Development
 
 ```bash
-npm run status   # 环境探测
-npm run smoke    # 单元 + MCP 协议 + 端到端（dry-run）
-npm start        # 以 stdio 启动 MCP 服务（通常由 WorkBuddy 拉起）
+npm run status   # environment probe
+npm run smoke    # unit + MCP protocol + end-to-end (dry-run)
+npm start        # start the MCP server over stdio (usually launched by WorkBuddy)
 ```
 
 ---
 
-## 12. 开源分发与国内网络
+## 12. Open-source distribution and access from mainland China
 
-### 11.1 发布形态
+### 12.1 Release formats
 
-**A. 便携 zip（推荐给普通用户，方案 B）**
+**A. Portable zip (recommended for most users, option B)**
 
 ```powershell
 .\build-release.ps1 -Version 0.3.5 -IncludeNode
 ```
 
-生成：
+This produces:
 
 ```text
 dist/jasp-bridge-0.3.5-portable.zip
 ```
 
-官方 0.3.5 便携包约 41 MB，内含 `node_modules`、`src`、`scripts`、文档、示例和 Windows `node.exe`，**不**包含约 1.7 GB 的 JASP 运行时。运行时在安装时从用户本机 JASP 复制。不加 `-IncludeNode` 时体积约 5.5 MB，安装后需使用系统或 WorkBuddy 已有的 Node。
+The official 0.3.5 portable package is about 41 MB and includes `node_modules`, `src`, `scripts`, documentation, examples, and Windows `node.exe`. It does **not** include the roughly 1.7 GB JASP runtime. The runtime is copied from the user’s local JASP at install time. Without `-IncludeNode`, the zip is about 5.5 MB, and installation then depends on Node already present on the system or in WorkBuddy.
 
-**B. npm 包（给开发者，目前未发布）**
+**B. npm package (for developers; not published yet)**
 
-如果以后发布 npm 包，再使用类似 `npm install -g @yourscope/jasp-bridge` 的方式安装。当前请用便携 zip 或开发目录。
+If an npm package is published later, installation would look like `npm install -g @yourscope/jasp-bridge`. For now, use the portable zip or a development directory.
 
-**C. 公开下载地址**
+**C. Public download URLs**
 
-- 仓库：https://github.com/nanple/jasp-bridge
-- 便携包：https://github.com/nanple/jasp-bridge/releases/download/v0.3.5/jasp-bridge-0.3.5-portable.zip
-- 更新清单 `latest.json`：https://github.com/nanple/jasp-bridge/releases/latest/download/latest.json
+- Repository: https://github.com/nanple/jasp-bridge
+- Portable package: https://github.com/nanple/jasp-bridge/releases/download/v0.3.5/jasp-bridge-0.3.5-portable.zip
+- Update manifest `latest.json`: https://github.com/nanple/jasp-bridge/releases/latest/download/latest.json
 
-### 11.2 国内网络方案
+### 12.2 Options for slower GitHub access from mainland China
 
-| 依赖 | 方案 |
+| Dependency | Approach |
 | --- | --- |
-| 源码 / Release | 官方仓库与 Release 在 GitHub：https://github.com/nanple/jasp-bridge ；如访问较慢，可自行使用镜像或对象存储 |
-| npm 依赖 | `registry.npmmirror.com`；便携 zip 直接内置 `node_modules` |
-| R 包 | 清华 CRAN：`https://mirrors.tuna.tsinghua.edu.cn/CRAN/` |
-| `jaspTools` | 优先用 `setup_runtime.ps1` 从本机 JASP 构建，完全不需要 GitHub；备选是 Gitee 镜像 + `remotes::install_git()` |
-| JASP 安装包 | Microsoft Store，或对象存储镜像 |
-| 单文件加速 | jsDelivr、ghproxy 类代理仅作兜底，不写死单一地址 |
+| Source / Releases | The official repository and Releases are on GitHub: https://github.com/nanple/jasp-bridge . If access is slow, you can use a mirror or object storage of your own |
+| npm dependencies | `registry.npmmirror.com`; the portable zip already vendors `node_modules` |
+| R packages | Tsinghua CRAN: `https://mirrors.tuna.tsinghua.edu.cn/CRAN/` |
+| `jaspTools` | Prefer `setup_runtime.ps1`, which builds from local JASP and needs no GitHub access. A fallback is a Gitee mirror plus `remotes::install_git()` |
+| JASP installer | Microsoft Store, or an object-storage mirror |
+| Single-file acceleration | jsDelivr or ghproxy-style proxies are fallbacks only; do not hard-code a single address |
 
-核心原则：**安装完成后日常分析不访问 GitHub**。`setup_runtime.ps1` 只做本地文件复制，`worker.R` 只读取本地运行时。
+The core rule: **everyday analyses do not contact GitHub after installation.** `setup_runtime.ps1` only copies local files, and `worker.R` only reads the local runtime.
 
-### 11.3 发布检查清单
+### 12.3 Release checklist
 
-- `npm run smoke` 全绿；
-- `setup_runtime.ps1` 在干净用户目录可重复执行；
-- `install.ps1` 能正确合并已有 `mcp.json`（会先备份）；
-- `build-release.ps1` 生成 zip 与 SHA256；
-- README / `latest.json` 填写真实 GitHub 下载地址与 SHA256；
-- 不把 `runtime/`、`sessions/`、`.test-home/`、`tmp_*` 打进仓库或 zip。
+- `npm run smoke` is all green;
+- `setup_runtime.ps1` can be rerun in a clean user directory;
+- `install.ps1` correctly merges an existing `mcp.json` (it makes a backup first);
+- `build-release.ps1` produces a zip and a SHA256;
+- README / `latest.json` contain the real GitHub download URL and SHA256;
+- Do not put `runtime/`, `sessions/`, `.test-home/`, or `tmp_*` into the repository or the zip.
 
 ---
 
-## 13. 插件更新
+## 13. Plugin updates
 
-当前支持 **检查 + 下载 + SHA256 校验 + 手动确认安装**，不会静默替换正在运行的代码。
+The current flow is **check + download + SHA256 verification + manual confirmation before install**. Running code is never replaced silently.
 
-### 12.1 配置更新源
+### 13.1 Configure the update source
 
-在 `mcp.json` 的 `env` 里加更新清单地址。官方地址：
+Add the manifest URL to the `env` block in `mcp.json`. The official URL is:
 
 ```json
 {
@@ -414,43 +416,43 @@ dist/jasp-bridge-0.3.5-portable.zip
 }
 ```
 
-`latest.json` 格式见 `latest.json.example`：
+The `latest.json` format is documented in `latest.json.example`:
 
 ```json
 {
   "version": "0.3.5",
   "url": "https://.../jasp-bridge-0.3.5-portable.zip",
-  "sha256": "<64 位十六进制>",
-  "notes": "更新说明",
+  "sha256": "<64-digit hex>",
+  "notes": "release notes",
   "runtime_required": false,
   "min_plugin_version": "0.2.0"
 }
 ```
 
-### 12.2 在 WorkBuddy 中检查
+### 13.2 Check from WorkBuddy
 
 ```text
-检查插件更新
+Check for plugin updates
 ```
 
-对应工具 `jasp_check_update` 只读取清单并比较版本，不下载。
+The corresponding tool, `jasp_check_update`, only reads the manifest and compares versions; it does not download.
 
-确认有新版本后：
+After you confirm that a new version is available:
 
 ```text
-下载更新
+Download the update
 ```
 
-对应工具 `jasp_download_update` 会：
+The corresponding tool, `jasp_download_update`, will:
 
-1. 下载 zip 到 `updates/<version>/`；
-2. 校验 SHA256；
-3. 解压并确认 `src/server.js` 存在；
-4. 返回一条 `update.ps1` 安装命令。
+1. Download the zip into `updates/<version>/`;
+2. Verify the SHA256;
+3. Extract it and confirm that `src/server.js` is present;
+4. Return an `update.ps1` install command.
 
-### 12.3 安装更新
+### 13.3 Install the update
 
-先关闭 WorkBuddy，再运行返回的命令，例如：
+Close WorkBuddy first, then run the returned command, for example:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File "$HOME\.workbuddy\jasp-bridge\update.ps1" `
@@ -458,33 +460,33 @@ powershell -ExecutionPolicy Bypass -File "$HOME\.workbuddy\jasp-bridge\update.ps
   -InstallDir "$HOME\.workbuddy\jasp-bridge"
 ```
 
-`update.ps1` 会：
+`update.ps1` will:
 
-- 备份当前 `src`、`scripts`、`package.json` 等；
-- 替换插件代码；
-- **保留** `runtime/`、`sessions/`、`updates/`、`mcp.json`；
-- 失败时自动回滚；
-- 成功后提示重启 WorkBuddy。
+- Back up the current `src`, `scripts`, `package.json`, and related files;
+- Replace the plugin code;
+- **Keep** `runtime/`, `sessions/`, `updates/`, and `mcp.json`;
+- Roll back automatically on failure;
+- Prompt you to restart WorkBuddy after success.
 
-常用参数：
+Common parameters:
 
 ```powershell
--SkipNode     # node.exe 被占用时跳过替换
--SkipStatus   # 跳过完成后的自检（不建议）
--Force        # WorkBuddy 未关闭时强制执行（可能因文件锁失败）
+-SkipNode     # skip replacing node.exe if it is in use
+-SkipStatus   # skip the post-install self-check (not recommended)
+-Force        # run even if WorkBuddy is still open (may fail because of file locks)
 ```
 
-如果 `latest.json` 里 `runtime_required: true`，安装后还要运行：
+If `latest.json` has `runtime_required: true`, also run this after installation:
 
 ```powershell
 .\scripts\setup_runtime.ps1 -Force
 ```
 
-### 12.4 发布新版本
+### 13.4 Publishing a new version
 
-1. 修改 `package.json` 的 `version`（`PLUGIN_VERSION` 会自动跟随）；
-2. 更新 `CHANGELOG.md`；
-3. 运行 `build-release.ps1`；
-4. 计算 zip 的 SHA256；
-5. 上传 zip，并更新 `latest.json` 的 `version`、`url`、`sha256`；
-6. 让用户调用 `jasp_check_update`。
+1. Change the `version` in `package.json` (`PLUGIN_VERSION` follows automatically);
+2. Update `CHANGELOG.md`;
+3. Run `build-release.ps1`;
+4. Compute the zip SHA256;
+5. Upload the zip and update the `version`, `url`, and `sha256` in `latest.json`;
+6. Ask the user to call `jasp_check_update`.

@@ -26,7 +26,7 @@ if (-not (Test-Path (Join-Path $SourceDir "src\server.js"))) {
 if ([System.IO.Path]::GetFullPath($SourceDir) -ne [System.IO.Path]::GetFullPath($InstallDir)) {
   Info "Installing to $InstallDir"
   New-Item -ItemType Directory -Path $InstallDir -Force | Out-Null
-  foreach ($item in @("src", "scripts", "examples", "configs", "docs", "GUIDE.md", "SUPPORT-DEEPSEEK-DOUBAO.md", "package.json", "package-lock.json", "README.md", "CHANGELOG.md", "LICENSE", "mcp.json.example", "latest.json.example", "update.ps1", "node_modules", "node.exe")) {
+  foreach ($item in @("src", "scripts", "examples", "configs", "docs", "GUIDE.md", "GUIDE.zh-CN.md", "SUPPORT-DEEPSEEK-DOUBAO.md", "package.json", "package-lock.json", "README.md", "README.zh-CN.md", "CHANGELOG.md", "LICENSE", "mcp.json.example", "latest.json.example", "update.ps1", "node_modules", "node.exe")) {
     $source = Join-Path $SourceDir $item
     if (-not (Test-Path $source)) { continue }
     $destination = Join-Path $InstallDir $item
