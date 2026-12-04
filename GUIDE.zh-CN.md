@@ -1,21 +1,21 @@
-# 基于 MCP 协议的 Agent 平台 JASP 插件：实用指南
+# 基于 MCP 协议的 JASP 插件：实用指南
 
 [English](GUIDE.md) | [中文](GUIDE.zh-CN.md)
 
 版本：0.3.5（2026-11-28）  
-适用：WorkBuddy + 本机 JASP（Windows 10/11 64 位）
+适用：支持 MCP 的宿主 + 本机 JASP（Windows 10/11 64 位）。WorkBuddy 是其中一种可用宿主。
 
 > 图文版：浏览器打开 `docs/visual-guide.html`，或直接看 `docs/visual-guide.pdf`。
 >
-> **WorkBuddy 实际加载的是本机安装目录** `%USERPROFILE%\.workbuddy\jasp-bridge`，不是桌面上的 `JASP-Bridge` 文件夹。桌面这份是文档和便携安装包；只更新桌面文件，不会自动更新正在运行的插件。
+> **如果使用 WorkBuddy，它实际加载的是本机安装目录** `%USERPROFILE%\.workbuddy\jasp-bridge`，不是桌面上的 `JASP-Bridge` 文件夹。桌面这份是文档和便携安装包；只更新桌面文件，不会自动更新正在运行的插件。
 
 ---
 
 ## 1. 这是什么
 
-《基于 MCP 协议的 Agent 平台 JASP 插件》（仓库与包名：`jasp-bridge`）是一个 WorkBuddy 的 MCP 插件。它把自然语言请求整理成统计计划，再调用**本机 JASP 的 R 引擎**执行分析，最后把结果表返回对话。
+《基于 MCP 协议的 JASP 插件》（仓库与包名：`jasp-bridge`）是一个本地 MCP 插件，用来把 Agent 平台接到本机 JASP。它把自然语言请求整理成统计计划，再调用**本机 JASP 的 R 引擎**执行分析，最后把结果表返回对话。只要宿主能在存有数据和 JASP 的这台电脑上启动这个本地 stdio 服务，就可以使用；不限于 WorkBuddy，也不是远程 HTTPS MCP 服务。
 
-它不是把 JASP 图形界面嵌进 WorkBuddy，也不是用 Python 重新实现统计。正常分析时不会弹出 JASP 窗口；只有“用已有 `.jasp` 模板导出报告”时才会调用 JASP 桌面程序。插件是分析的支配方：先读数据、给出可确认的方案，你确认后再由 JASP 出表、图和 `.jasp`。WorkBuddy 只负责转发和展示，不要自行计算或改用 Python 做旁路分析。
+它不是把 JASP 图形界面嵌进聊天宿主，也不是用 Python 重新实现统计。正常分析时不会弹出 JASP 窗口；只有“用已有 `.jasp` 模板导出报告”时才会调用 JASP 桌面程序。插件是分析的支配方：先读数据、给出可确认的方案，你确认后再由 JASP 出表、图和 `.jasp`。宿主只负责转发和展示，不要自行计算或改用 Python 做旁路分析。
 
 一句话：
 
@@ -43,7 +43,7 @@
 | 条件 | 要求 |
 | --- | --- |
 | 操作系统 | Windows 10/11 64 位 |
-| WorkBuddy | 已安装并能正常对话 |
+| MCP 宿主 | 能启动这个本地 stdio 服务的聊天软件（例如 WorkBuddy） |
 | JASP | 已安装（Microsoft Store 或官网桌面版） |
 | 数据格式 | CSV / TSV / JSON / Excel（.xlsx .xls） / SPSS（.sav） |
 | 是否需要 R | 不需要单独安装；安装脚本会从本机 JASP 复制 |
@@ -54,7 +54,7 @@
 
 ## 4. 安装
 
-### 4.1 超级简单版：把安装包直接发给 WorkBuddy
+### 4.1 超级简单版（如果使用 WorkBuddy）：把安装包直接发给它
 
 如果你的 WorkBuddy 版本允许执行本地命令或文件操作，可以把 `jasp-bridge-0.3.5-portable.zip` 拖进对话框，然后发：
 
@@ -91,7 +91,7 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1
 
 如果系统提示“禁止运行脚本”，就用上面这条带 `-ExecutionPolicy Bypass` 的命令。
 
-安装完成后重启 WorkBuddy，问：
+安装完成后重启 MCP 宿主（例如 WorkBuddy），问：
 
 ```text
 检查 JASP 状态
@@ -109,7 +109,7 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1
 
 1. 在资源管理器里 `Shift + 右键` 文件 → “复制文件地址”；
 2. 在 PowerShell 里输入 `cd `，然后把文件夹拖进窗口；
-3. 直接把文件拖进 WorkBuddy 对话框，让它读取。
+3. 直接把文件拖进宿主对话框（例如 WorkBuddy），让它读取。
 
 路径有空格时，用英文引号包起来。
 
@@ -131,7 +131,7 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1
 .\install.ps1 -SkipRuntime
 ```
 
-安装后，WorkBuddy 加载的是 `%USERPROFILE%\.workbuddy\jasp-bridge`。以后只需更新这个目录（或用 `update.ps1`），不必把桌面文件夹当作正在运行的副本。
+安装后，如果使用 WorkBuddy，它加载的是 `%USERPROFILE%\.workbuddy\jasp-bridge`。其他 MCP 宿主可以使用同一目录，或在各自的 MCP 配置里指向实际安装路径。以后只需更新这个目录（或用 `update.ps1`），不必把桌面文件夹当作正在运行的副本。
 
 ### 4.6 便携包里有什么、没有什么
 
@@ -535,7 +535,7 @@ sessions/<session_id>/exports/<run_id>-csv/
 文件带 UTF-8 BOM，Excel 直接打开中文不会乱码。  
 注意：`data.csv` 是数据快照，不是分析结果；结果 CSV 在 `exports/` 下。
 
-MCP 配置：
+MCP 配置（以 WorkBuddy 为例）：
 
 ```text
 $HOME\.workbuddy\mcp.json
@@ -547,7 +547,7 @@ $HOME\.workbuddy\mcp.json
 
 - 数据文件和统计结果保存在本机；
 - 插件不上传数据文件；
-- WorkBuddy 的模型会看到工具返回的结果表（不是原始数据文件），这部分按 WorkBuddy 的隐私策略；
+- 宿主所用的模型会看到工具返回的结果表（不是原始数据文件），这部分按该宿主的隐私策略（若使用 WorkBuddy，即按 WorkBuddy 的策略）；
 - 所有分析都在本机 JASP/R 运行时执行；
 - 上传到对话里的表格会进入会话上下文，敏感数据请先脱敏。
 
@@ -561,7 +561,7 @@ $HOME\.workbuddy\mcp.json
 | `JASP 运行时：❌` | 重新运行 `install.ps1`（不要加 `-SkipRuntime`） |
 | `jaspTools：❌` | 用安装脚本构建运行时，不要手拼系统 R |
 | `无头 R：❌` | 看 `jasp_status` 的运行时路径，重跑 `setup_runtime.ps1` |
-| WorkBuddy 看不到插件 | 检查 `~/.workbuddy/mcp.json`，重启 WorkBuddy |
+| 宿主看不到插件 | 检查宿主的 MCP 配置（WorkBuddy 为 `~/.workbuddy/mcp.json`），并重启宿主 |
 | PowerShell 禁止运行脚本 | 用 `powershell -ExecutionPolicy Bypass -File .\install.ps1` |
 | 复制运行时很慢 | 1.7 GB，首次正常；杀毒软件可能拖慢 |
 
@@ -614,7 +614,7 @@ $HOME\.workbuddy\mcp.json
 
 ## 17. 更新插件
 
-如果 WorkBuddy 提示有新版本，或在对话里说：
+如果宿主提示有新版本，或在对话里说：
 
 ```text
 检查插件更新
@@ -630,7 +630,7 @@ $HOME\.workbuddy\mcp.json
 
 插件会下载 zip、校验 SHA256、解压到 `updates\<version>\`，然后给你一条 `update.ps1` 命令。
 
-**安装步骤：**
+**安装步骤：**（以 WorkBuddy 为例）
 
 1. 关闭 WorkBuddy；
 2. 运行插件返回的 `update.ps1` 命令；
@@ -641,7 +641,7 @@ $HOME\.workbuddy\mcp.json
 
 - `runtime/`：不用重新复制 1.7 GB；
 - `sessions/`：历史会话；
-- `mcp.json`：WorkBuddy 配置。
+- `mcp.json`：宿主的 MCP 配置（WorkBuddy 即其配置文件）。
 
 如果更新说明里写了“需要重建运行时”，安装后再运行：
 
@@ -655,7 +655,7 @@ $HOME\.workbuddy\mcp.json
 
 ## 18. 不用 WorkBuddy，能用 DeepSeek / 豆包吗？
 
-先说结论：
+本插件不限于 WorkBuddy。若要用 DeepSeek / 豆包，先说结论：
 
 1. **DeepSeek、豆包的官方桌面版，通常没有“装插件”的入口**，不能直接把本插件装进去；
 2. 想用它们的模型，需要换一个**能装插件的聊天软件**，比如 Cherry Studio；

@@ -1,21 +1,21 @@
-# JASP Plugin for MCP Agent Platforms: User Guide
+# JASP Plugin based on the MCP Protocol: User Guide
 
 [English](GUIDE.md) | [中文](GUIDE.zh-CN.md)
 
 Version: 0.3.5 (2026-11-28)  
-For: WorkBuddy + local JASP (64-bit Windows 10/11)
+For: an MCP host + local JASP (64-bit Windows 10/11). WorkBuddy is one supported host.
 
 > Visual walkthrough: open `docs/visual-guide.html` in a browser, or read `docs/visual-guide.pdf` directly.
 >
-> **WorkBuddy actually loads the local install directory** `%USERPROFILE%\.workbuddy\jasp-bridge`, not the `JASP-Bridge` folder on the desktop. The desktop copy is documentation and the portable installer; updating only the desktop files does not automatically update the running plugin.
+> **If you use WorkBuddy, it actually loads the local install directory** `%USERPROFILE%\.workbuddy\jasp-bridge`, not the `JASP-Bridge` folder on the desktop. The desktop copy is documentation and the portable installer; updating only the desktop files does not automatically update the running plugin.
 
 ---
 
 ## 1. What this is
 
-The JASP Plugin for MCP Agent Platforms (repository and package name: `jasp-bridge`) is a WorkBuddy MCP plugin. It turns natural-language requests into a statistical plan, runs the analysis with the **R engine bundled in local JASP**, and returns the result tables to the conversation.
+The JASP plugin based on the MCP protocol (repository and package name: `jasp-bridge`) is a local MCP plugin that connects agent platforms to local JASP. It turns natural-language requests into a statistical plan, runs the analysis with the **R engine bundled in local JASP**, and returns the result tables to the conversation. Any MCP host that can start this local stdio server on a machine with the data and JASP can use it. It is not WorkBuddy-only, and it is not a remote HTTPS MCP service.
 
-It does not embed the JASP GUI in WorkBuddy, and it does not reimplement statistics in Python. Ordinary analyses do not open a JASP window; the JASP desktop app is launched only when you “export a report from an existing `.jasp` template.” The plugin is in charge of the analysis: it reads the data, offers a confirmable plan, and only after you confirm does JASP produce tables, plots, and `.jasp` files. WorkBuddy only forwards and displays results. It should not compute the statistics itself or fall back to a side analysis in Python.
+It does not embed the JASP GUI in the chat host, and it does not reimplement statistics in Python. Ordinary analyses do not open a JASP window; the JASP desktop app is launched only when you “export a report from an existing `.jasp` template.” The plugin is in charge of the analysis: it reads the data, offers a confirmable plan, and only after you confirm does JASP produce tables, plots, and `.jasp` files. The host only forwards and displays results. It should not compute the statistics itself or fall back to a side analysis in Python.
 
 In one sentence:
 
@@ -43,7 +43,7 @@ It is not a good fit if you:
 | Requirement | Needed |
 | --- | --- |
 | Operating system | 64-bit Windows 10/11 |
-| WorkBuddy | Installed and able to chat normally |
+| MCP host | An MCP-capable chat app that can start this local stdio server (WorkBuddy is one example) |
 | JASP | Installed (Microsoft Store or the official desktop build) |
 | Data formats | CSV / TSV / JSON / Excel (`.xlsx` `.xls`) / SPSS (`.sav`) |
 | Separate R install? | No; the install script copies R from local JASP |
@@ -54,7 +54,7 @@ It is not a good fit if you:
 
 ## 4. Installation
 
-### 4.1 Easiest path: send the installer to WorkBuddy
+### 4.1 Easiest path if you use WorkBuddy: send the installer to the chat
 
 If your WorkBuddy build can run local commands or file operations, drag `jasp-bridge-0.3.5-portable.zip` into the chat and send:
 
@@ -91,7 +91,7 @@ You do not need to `cd` to a fixed directory, and you do not need to edit paths 
 
 If the system says scripts are disabled, use the same command above with `-ExecutionPolicy Bypass`.
 
-After installation, restart WorkBuddy and ask:
+After installation, restart the MCP host (for example WorkBuddy) and ask:
 
 ```text
 Check JASP status
@@ -109,7 +109,7 @@ Three ways to get a path:
 
 1. In File Explorer, Shift-right-click the file and choose “Copy as path”;
 2. In PowerShell, type `cd ` and then drag the folder into the window;
-3. Drag the file into the WorkBuddy chat and let it read the file.
+3. Drag the file into the host chat (for example WorkBuddy) and let it read the file.
 
 If the path contains spaces, wrap it in straight quotes.
 
@@ -131,7 +131,7 @@ Do not copy the drive letter from an example unless JASP is actually installed t
 .\install.ps1 -SkipRuntime
 ```
 
-After installation, WorkBuddy loads `%USERPROFILE%\.workbuddy\jasp-bridge`. From then on, update that directory (or use `update.ps1`). Do not treat the desktop folder as the running copy.
+After installation, if you use WorkBuddy, it loads `%USERPROFILE%\.workbuddy\jasp-bridge`. Other MCP hosts can use the same directory, or point their MCP config at the actual install path. From then on, update that directory (or use `update.ps1`). Do not treat the desktop folder as the running copy.
 
 ### 4.6 What is and is not in the portable package
 
@@ -535,7 +535,7 @@ sessions/<session_id>/exports/<run_id>-csv/
 The files have a UTF-8 BOM, so Chinese characters open correctly in Excel.  
 Note: `data.csv` is a data snapshot, not the analysis results; result CSVs are under `exports/`.
 
-MCP configuration:
+MCP configuration (WorkBuddy example):
 
 ```text
 $HOME\.workbuddy\mcp.json
@@ -547,7 +547,7 @@ $HOME\.workbuddy\mcp.json
 
 - Data files and statistical results stay on this machine;
 - The plugin does not upload data files;
-- The WorkBuddy model will see the result tables returned by the tools (not the original data files); that part follows WorkBuddy’s privacy policy;
+- The host model will see the result tables returned by the tools (not the original data files); that part follows the host’s privacy policy (for WorkBuddy, WorkBuddy’s policy);
 - All analyses run in the local JASP/R runtime;
 - Tables pasted into the chat enter the session context; please de-identify sensitive data first.
 
@@ -561,7 +561,7 @@ $HOME\.workbuddy\mcp.json
 | `JASP 运行时：❌` (runtime missing) | Rerun `install.ps1` (do not add `-SkipRuntime`) |
 | `jaspTools：❌` | Build the runtime with the install script; do not assemble a system R by hand |
 | `无头 R：❌` (headless R missing) | Check the runtime path from `jasp_status`, then rerun `setup_runtime.ps1` |
-| WorkBuddy cannot see the plugin | Check `~/.workbuddy/mcp.json` and restart WorkBuddy |
+| The host cannot see the plugin | Check the host’s MCP config (for WorkBuddy, `~/.workbuddy/mcp.json`) and restart the host |
 | PowerShell blocks scripts | Use `powershell -ExecutionPolicy Bypass -File .\install.ps1` |
 | Copying the runtime is slow | 1.7 GB is normal the first time; antivirus software can slow it down |
 
@@ -614,7 +614,7 @@ Use <your-template.jasp> to generate a PDF report
 
 ## 17. Updating the plugin
 
-If WorkBuddy says a new version is available, or you say in the chat:
+If your host says a new version is available, or you say in the chat:
 
 ```text
 Check for plugin updates
@@ -630,7 +630,7 @@ Download the update
 
 The plugin downloads the zip, verifies the SHA256, extracts it to `updates\<version>\`, and gives you an `update.ps1` command.
 
-**Install steps:**
+**Install steps** (WorkBuddy example):
 
 1. Close WorkBuddy;
 2. Run the `update.ps1` command returned by the plugin;
@@ -641,7 +641,7 @@ The plugin downloads the zip, verifies the SHA256, extracts it to `updates\<vers
 
 - `runtime/`: no need to recopy 1.7 GB;
 - `sessions/`: historical sessions;
-- `mcp.json`: the WorkBuddy configuration.
+- `mcp.json`: the host MCP configuration (for WorkBuddy, the WorkBuddy config).
 
 If the release notes say “the runtime needs to be rebuilt,” also run this after installation:
 
@@ -655,7 +655,7 @@ Do not unzip a new zip directly over the entire install directory, or you may ov
 
 ## 18. Can I use DeepSeek or Doubao without WorkBuddy?
 
-The short answer:
+This plugin is not limited to WorkBuddy. The short answer for DeepSeek or Doubao:
 
 1. **The official DeepSeek and Doubao desktop apps usually have no “install a plugin” entry point**, so you cannot install this plugin into them directly;
 2. To use those models, you need a **chat app that can load plugins**, such as Cherry Studio;
