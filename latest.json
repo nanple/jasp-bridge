@@ -1,7 +1,7 @@
 {
   "version": "0.3.6",
   "url": "https://github.com/nanple/jasp-bridge/releases/download/v0.3.6/jasp-bridge-0.3.6-portable.zip",
-  "sha256": "PENDING",
+  "sha256": "08fe718d365a62e2d7036008b7bfc099daa97fd86ef4cdce5008167d0f6718db",
   "notes": "0.3.6：新增测量等值（多组 CFA）、经典元分析与漏斗图、功效分析（jaspPower），经本机 JASP 引擎验证。分析类型 26 类、16 个 MCP 工具。并纳入中英双语文档更新。官方便携包含 Windows node.exe，不含 JASP 运行时。",
   "runtime_required": false,
   "min_plugin_version": "0.1.0"

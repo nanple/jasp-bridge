@@ -78,8 +78,8 @@
     },
     {
       "id": "t_036_release",
-      "content": "发布 0.3.6 到 GitHub Release 并同步桌面与 WorkBuddy",
-      "status": "pending"
+      "content": "发布 0.3.6 到 https://github.com/nanple/jasp-bridge/releases/tag/v0.3.6，并同步到 WorkBuddy 与桌面包。",
+      "status": "completed"
     }
   ],
   "commands": {
