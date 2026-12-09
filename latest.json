@@ -1,8 +1,8 @@
 {
-  "version": "0.3.5",
-  "url": "https://github.com/nanple/jasp-bridge/releases/download/v0.3.5/jasp-bridge-0.3.5-portable.zip",
-  "sha256": "04c6533d930383d926b7e5c1e38ae827a5292ec28d7baf1534c4d9b7bf3cd7d4",
-  "notes": "0.3.5：只有数据、不清楚实验设计时，也会先给出描述统计和可确认的候选方法。修复了 Windows 上相关/回归的非法正则、把「每人一行」的宽表误判成长格式，以及描述统计表出现 [object Object] 的问题。仍为 22 类分析、16 个 MCP 工具，不是新方法包。多因素组内设计目前仍不能跑。官方便携包含 Windows node.exe，不含 JASP 运行时。",
+  "version": "0.3.6",
+  "url": "https://github.com/nanple/jasp-bridge/releases/download/v0.3.6/jasp-bridge-0.3.6-portable.zip",
+  "sha256": "PENDING",
+  "notes": "0.3.6：新增测量等值（多组 CFA）、经典元分析与漏斗图、功效分析（jaspPower），经本机 JASP 引擎验证。分析类型 26 类、16 个 MCP 工具。并纳入中英双语文档更新。官方便携包含 Windows node.exe，不含 JASP 运行时。",
   "runtime_required": false,
   "min_plugin_version": "0.1.0"
 }

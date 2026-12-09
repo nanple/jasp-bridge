@@ -2105,9 +2105,9 @@
          "metaregressionTermTests": true,
          "method": "restrictedML",
          "optimizerConvergenceRelativeTolerance": false,
-         "optimizerConvergenceRelativeToleranceValue": 1e-8,
+         "optimizerConvergenceRelativeToleranceValue": 1e-08,
          "optimizerConvergenceTolerance": false,
-         "optimizerConvergenceToleranceValue": 0.00001,
+         "optimizerConvergenceToleranceValue": 1e-05,
          "optimizerFinalTrustRegionRadius": false,
          "optimizerFinalTrustRegionRadiusValue": 1,
          "optimizerInitialTau2": false,
@@ -2124,7 +2124,7 @@
          "optimizerMaximumTau2Value": 100,
          "optimizerMethod": "nlminb",
          "optimizerMinimumTau2": false,
-         "optimizerMinimumTau2Value": 0.000001,
+         "optimizerMinimumTau2Value": 1e-06,
          "optimizerStepAdjustment": false,
          "optimizerStepAdjustmentValue": 1,
          "permutationTest": false,
@@ -2422,9 +2422,9 @@
          "metaregressionTermTests": true,
          "method": "restrictedML",
          "optimizerConvergenceRelativeTolerance": false,
-         "optimizerConvergenceRelativeToleranceValue": 1e-8,
+         "optimizerConvergenceRelativeToleranceValue": 1e-08,
          "optimizerConvergenceTolerance": false,
-         "optimizerConvergenceToleranceValue": 0.00001,
+         "optimizerConvergenceToleranceValue": 1e-05,
          "optimizerFinalTrustRegionRadius": false,
          "optimizerFinalTrustRegionRadiusValue": 1,
          "optimizerInitialTau2": false,
@@ -2441,7 +2441,7 @@
          "optimizerMaximumTau2Value": 100,
          "optimizerMethod": "nlminb",
          "optimizerMinimumTau2": false,
-         "optimizerMinimumTau2Value": 0.000001,
+         "optimizerMinimumTau2Value": 1e-06,
          "optimizerStepAdjustment": false,
          "optimizerStepAdjustmentValue": 1,
          "permutationTest": false,
@@ -8779,359 +8779,393 @@
          }
       }
    },
-  "MIMIC": {
-    "module": "jaspSem",
-    "moduleVersion": "0.97.1",
-    "options": {
-      "additionalFitMeasures": true,
-      "bootstrapCiType": "percentileBiasCorrected",
-      "bootstrapSamples": 1000,
-      "ciLevel": 0.95,
-      "emulation": "lavaan",
-      "errorCalculationMethod": "standard",
-      "estimator": "default",
-      "fixPredictorVariancesAndCovariances": false,
-      "indicators": {
-        "types": [],
-        "value": []
+   "MIMIC": {
+      "module": "jaspSem",
+      "moduleVersion": "0.97.1",
+      "options": {
+         "additionalFitMeasures": true,
+         "bootstrapCiType": "percentileBiasCorrected",
+         "bootstrapSamples": 1000,
+         "ciLevel": 0.95,
+         "emulation": "lavaan",
+         "errorCalculationMethod": "standard",
+         "estimator": "default",
+         "fixPredictorVariancesAndCovariances": false,
+         "indicators": {
+            "types": [],
+            "value": []
+         },
+         "naAction": "fiml",
+         "pathPlot": true,
+         "pathPlotLegend": false,
+         "pathPlotParameter": true,
+         "plotHeight": 320,
+         "plotWidth": 480,
+         "predictors": {
+            "types": [],
+            "value": []
+         },
+         "rSquared": true,
+         "standardizedEstimate": false,
+         "standardizedEstimateType": "all",
+         "syntax": false,
+         "includePredictorCovariances": true
       },
-      "naAction": "fiml",
-      "pathPlot": true,
-      "pathPlotLegend": false,
-      "pathPlotParameter": true,
-      "plotHeight": 320,
-      "plotWidth": 480,
-      "predictors": {
-        "types": [],
-        "value": []
-      },
-      "rSquared": true,
-      "standardizedEstimate": false,
-      "standardizedEstimateType": "all",
-      "syntax": false,
-      "includePredictorCovariances": true
-    },
-    "meta": {
-      "indicators": {
-        "shouldEncode": true
-      },
-      "predictors": {
-        "shouldEncode": true
+      "meta": {
+         "indicators": {
+            "shouldEncode": true
+         },
+         "predictors": {
+            "shouldEncode": true
+         }
       }
-    }
-  },
-  "MixedModelsBLMM": {
-    "module": "jaspMixedModels",
-    "moduleVersion": "0.95.5",
-    "options": {
-      "ciLevel": 0.95,
-      "contrasts": [],
-      "dependent": {
-        "types": [],
-        "value": ""
+   },
+   "MixedModelsBLMM": {
+      "module": "jaspMixedModels",
+      "moduleVersion": "0.95.5",
+      "options": {
+         "ciLevel": 0.95,
+         "contrasts": [],
+         "dependent": {
+            "types": [],
+            "value": ""
+         },
+         "estimateType": "deviation",
+         "fixedEffectEstimate": false,
+         "fixedEffects": {
+            "optionKey": "components",
+            "types": [],
+            "value": []
+         },
+         "fixedVariables": {
+            "types": [],
+            "value": []
+         },
+         "includeIntercept": true,
+         "marginalMeansCiLevel": 0.95,
+         "marginalMeansContrast": false,
+         "marginalMeansSd": 1,
+         "marginalMeansTerms": {
+            "optionKey": "variable",
+            "types": [],
+            "value": []
+         },
+         "mcmcAdaptDelta": 0.8,
+         "mcmcBurnin": 2000,
+         "mcmcChains": 3,
+         "mcmcDiagnosticsHorizontal": {
+            "optionKey": "variable",
+            "types": [],
+            "value": []
+         },
+         "mcmcDiagnosticsType": "traceplot",
+         "mcmcDiagnosticsVertical": {
+            "optionKey": "variable",
+            "types": [],
+            "value": []
+         },
+         "mcmcMaxTreedepth": 10,
+         "mcmcSamples": 4000,
+         "modelSummary": false,
+         "plotBackgroundColor": "darkgrey",
+         "plotBackgroundData": {
+            "types": [],
+            "value": []
+         },
+         "plotBackgroundElement": "jitter",
+         "plotCiLevel": 0.95,
+         "plotCiType": "model",
+         "plotDodge": 0.3,
+         "plotElementWidth": 1,
+         "plotEstimatesTable": false,
+         "plotHeight": 320,
+         "plotHorizontalAxis": {
+            "optionKey": "variable",
+            "types": [],
+            "value": []
+         },
+         "plotJitterHeight": 0,
+         "plotJitterWidth": 0.1,
+         "plotLegendPosition": "none",
+         "plotLevelsByColor": false,
+         "plotLevelsByFill": false,
+         "plotLevelsByLinetype": true,
+         "plotLevelsByShape": true,
+         "plotRelativeSizeData": 1,
+         "plotRelativeSizeText": 1.5,
+         "plotSeparateLines": {
+            "optionKey": "variable",
+            "types": [],
+            "value": []
+         },
+         "plotSeparatePlots": {
+            "optionKey": "variable",
+            "types": [],
+            "value": []
+         },
+         "plotTheme": "jasp",
+         "plotTransparency": 0.7,
+         "plotWidth": 480,
+         "randomEffectEstimate": false,
+         "randomEffects": [],
+         "randomVariables": {
+            "types": [],
+            "value": []
+         },
+         "seed": 1,
+         "setSeed": false,
+         "trendsCiLevel": 0.95,
+         "trendsContrast": false,
+         "trendsContrasts": [],
+         "trendsSd": 1,
+         "trendsTrendVariable": {
+            "optionKey": "variable",
+            "types": [],
+            "value": []
+         },
+         "trendsVariables": {
+            "optionKey": "variable",
+            "types": [],
+            "value": []
+         },
+         "varianceCorrelationEstimate": false
       },
-      "estimateType": "deviation",
-      "fixedEffectEstimate": false,
-      "fixedEffects": {
-        "optionKey": "components",
-        "types": [],
-        "value": []
-      },
-      "fixedVariables": {
-        "types": [],
-        "value": []
-      },
-      "includeIntercept": true,
-      "marginalMeansCiLevel": 0.95,
-      "marginalMeansContrast": false,
-      "marginalMeansSd": 1,
-      "marginalMeansTerms": {
-        "optionKey": "variable",
-        "types": [],
-        "value": []
-      },
-      "mcmcAdaptDelta": 0.8,
-      "mcmcBurnin": 2000,
-      "mcmcChains": 3,
-      "mcmcDiagnosticsHorizontal": {
-        "optionKey": "variable",
-        "types": [],
-        "value": []
-      },
-      "mcmcDiagnosticsType": "traceplot",
-      "mcmcDiagnosticsVertical": {
-        "optionKey": "variable",
-        "types": [],
-        "value": []
-      },
-      "mcmcMaxTreedepth": 10,
-      "mcmcSamples": 4000,
-      "modelSummary": false,
-      "plotBackgroundColor": "darkgrey",
-      "plotBackgroundData": {
-        "types": [],
-        "value": []
-      },
-      "plotBackgroundElement": "jitter",
-      "plotCiLevel": 0.95,
-      "plotCiType": "model",
-      "plotDodge": 0.3,
-      "plotElementWidth": 1,
-      "plotEstimatesTable": false,
-      "plotHeight": 320,
-      "plotHorizontalAxis": {
-        "optionKey": "variable",
-        "types": [],
-        "value": []
-      },
-      "plotJitterHeight": 0,
-      "plotJitterWidth": 0.1,
-      "plotLegendPosition": "none",
-      "plotLevelsByColor": false,
-      "plotLevelsByFill": false,
-      "plotLevelsByLinetype": true,
-      "plotLevelsByShape": true,
-      "plotRelativeSizeData": 1,
-      "plotRelativeSizeText": 1.5,
-      "plotSeparateLines": {
-        "optionKey": "variable",
-        "types": [],
-        "value": []
-      },
-      "plotSeparatePlots": {
-        "optionKey": "variable",
-        "types": [],
-        "value": []
-      },
-      "plotTheme": "jasp",
-      "plotTransparency": 0.7,
-      "plotWidth": 480,
-      "randomEffectEstimate": false,
-      "randomEffects": [],
-      "randomVariables": {
-        "types": [],
-        "value": []
-      },
-      "seed": 1,
-      "setSeed": false,
-      "trendsCiLevel": 0.95,
-      "trendsContrast": false,
-      "trendsContrasts": [],
-      "trendsSd": 1,
-      "trendsTrendVariable": {
-        "optionKey": "variable",
-        "types": [],
-        "value": []
-      },
-      "trendsVariables": {
-        "optionKey": "variable",
-        "types": [],
-        "value": []
-      },
-      "varianceCorrelationEstimate": false
-    },
-    "meta": {
-      "dependent": {
-        "shouldEncode": true
-      },
-      "fixedEffects": {
-        "shouldEncode": true
-      },
-      "fixedVariables": {
-        "shouldEncode": true
-      },
-      "marginalMeansTerms": {
-        "shouldEncode": true
-      },
-      "mcmcDiagnosticsHorizontal": {
-        "shouldEncode": true
-      },
-      "mcmcDiagnosticsVertical": {
-        "shouldEncode": true
-      },
-      "plotBackgroundData": {
-        "shouldEncode": true
-      },
-      "plotHorizontalAxis": {
-        "shouldEncode": true
-      },
-      "plotSeparateLines": {
-        "shouldEncode": true
-      },
-      "plotSeparatePlots": {
-        "shouldEncode": true
-      },
-      "randomVariables": {
-        "shouldEncode": true
-      },
-      "trendsTrendVariable": {
-        "shouldEncode": true
-      },
-      "trendsVariables": {
-        "shouldEncode": true
+      "meta": {
+         "dependent": {
+            "shouldEncode": true
+         },
+         "fixedEffects": {
+            "shouldEncode": true
+         },
+         "fixedVariables": {
+            "shouldEncode": true
+         },
+         "marginalMeansTerms": {
+            "shouldEncode": true
+         },
+         "mcmcDiagnosticsHorizontal": {
+            "shouldEncode": true
+         },
+         "mcmcDiagnosticsVertical": {
+            "shouldEncode": true
+         },
+         "plotBackgroundData": {
+            "shouldEncode": true
+         },
+         "plotHorizontalAxis": {
+            "shouldEncode": true
+         },
+         "plotSeparateLines": {
+            "shouldEncode": true
+         },
+         "plotSeparatePlots": {
+            "shouldEncode": true
+         },
+         "randomVariables": {
+            "shouldEncode": true
+         },
+         "trendsTrendVariable": {
+            "shouldEncode": true
+         },
+         "trendsVariables": {
+            "shouldEncode": true
+         }
       }
-    }
-  },
-  "MixedModelsBGLMM": {
-    "module": "jaspMixedModels",
-    "moduleVersion": "0.95.5",
-    "options": {
-      "ciLevel": 0.95,
-      "contrasts": [],
-      "dependent": {
-        "types": [],
-        "value": ""
+   },
+   "MixedModelsBGLMM": {
+      "module": "jaspMixedModels",
+      "moduleVersion": "0.95.5",
+      "options": {
+         "ciLevel": 0.95,
+         "contrasts": [],
+         "dependent": {
+            "types": [],
+            "value": ""
+         },
+         "estimateType": "deviation",
+         "fixedEffectEstimate": false,
+         "fixedEffects": {
+            "optionKey": "components",
+            "types": [],
+            "value": []
+         },
+         "fixedVariables": {
+            "types": [],
+            "value": []
+         },
+         "includeIntercept": true,
+         "marginalMeansCiLevel": 0.95,
+         "marginalMeansContrast": false,
+         "marginalMeansSd": 1,
+         "marginalMeansTerms": {
+            "optionKey": "variable",
+            "types": [],
+            "value": []
+         },
+         "mcmcAdaptDelta": 0.8,
+         "mcmcBurnin": 2000,
+         "mcmcChains": 3,
+         "mcmcDiagnosticsHorizontal": {
+            "optionKey": "variable",
+            "types": [],
+            "value": []
+         },
+         "mcmcDiagnosticsType": "traceplot",
+         "mcmcDiagnosticsVertical": {
+            "optionKey": "variable",
+            "types": [],
+            "value": []
+         },
+         "mcmcMaxTreedepth": 10,
+         "mcmcSamples": 4000,
+         "modelSummary": false,
+         "plotBackgroundColor": "darkgrey",
+         "plotBackgroundData": {
+            "types": [],
+            "value": []
+         },
+         "plotBackgroundElement": "jitter",
+         "plotCiLevel": 0.95,
+         "plotCiType": "model",
+         "plotDodge": 0.3,
+         "plotElementWidth": 1,
+         "plotEstimatesTable": false,
+         "plotHeight": 320,
+         "plotHorizontalAxis": {
+            "optionKey": "variable",
+            "types": [],
+            "value": []
+         },
+         "plotJitterHeight": 0,
+         "plotJitterWidth": 0.1,
+         "plotLegendPosition": "none",
+         "plotLevelsByColor": false,
+         "plotLevelsByFill": false,
+         "plotLevelsByLinetype": true,
+         "plotLevelsByShape": true,
+         "plotRelativeSizeData": 1,
+         "plotRelativeSizeText": 1.5,
+         "plotSeparateLines": {
+            "optionKey": "variable",
+            "types": [],
+            "value": []
+         },
+         "plotSeparatePlots": {
+            "optionKey": "variable",
+            "types": [],
+            "value": []
+         },
+         "plotTheme": "jasp",
+         "plotTransparency": 0.7,
+         "plotWidth": 480,
+         "randomEffectEstimate": false,
+         "randomEffects": [],
+         "randomVariables": {
+            "types": [],
+            "value": []
+         },
+         "seed": 1,
+         "setSeed": false,
+         "trendsCiLevel": 0.95,
+         "trendsContrast": false,
+         "trendsContrasts": [],
+         "trendsSd": 1,
+         "trendsTrendVariable": {
+            "optionKey": "variable",
+            "types": [],
+            "value": []
+         },
+         "trendsVariables": {
+            "optionKey": "variable",
+            "types": [],
+            "value": []
+         },
+         "varianceCorrelationEstimate": false,
+         "family": "bernoulli",
+         "link": "logit",
+         "dependentAggregation": {
+            "types": [],
+            "value": ""
+         },
+         "marginalMeansResponse": true
       },
-      "estimateType": "deviation",
-      "fixedEffectEstimate": false,
-      "fixedEffects": {
-        "optionKey": "components",
-        "types": [],
-        "value": []
-      },
-      "fixedVariables": {
-        "types": [],
-        "value": []
-      },
-      "includeIntercept": true,
-      "marginalMeansCiLevel": 0.95,
-      "marginalMeansContrast": false,
-      "marginalMeansSd": 1,
-      "marginalMeansTerms": {
-        "optionKey": "variable",
-        "types": [],
-        "value": []
-      },
-      "mcmcAdaptDelta": 0.8,
-      "mcmcBurnin": 2000,
-      "mcmcChains": 3,
-      "mcmcDiagnosticsHorizontal": {
-        "optionKey": "variable",
-        "types": [],
-        "value": []
-      },
-      "mcmcDiagnosticsType": "traceplot",
-      "mcmcDiagnosticsVertical": {
-        "optionKey": "variable",
-        "types": [],
-        "value": []
-      },
-      "mcmcMaxTreedepth": 10,
-      "mcmcSamples": 4000,
-      "modelSummary": false,
-      "plotBackgroundColor": "darkgrey",
-      "plotBackgroundData": {
-        "types": [],
-        "value": []
-      },
-      "plotBackgroundElement": "jitter",
-      "plotCiLevel": 0.95,
-      "plotCiType": "model",
-      "plotDodge": 0.3,
-      "plotElementWidth": 1,
-      "plotEstimatesTable": false,
-      "plotHeight": 320,
-      "plotHorizontalAxis": {
-        "optionKey": "variable",
-        "types": [],
-        "value": []
-      },
-      "plotJitterHeight": 0,
-      "plotJitterWidth": 0.1,
-      "plotLegendPosition": "none",
-      "plotLevelsByColor": false,
-      "plotLevelsByFill": false,
-      "plotLevelsByLinetype": true,
-      "plotLevelsByShape": true,
-      "plotRelativeSizeData": 1,
-      "plotRelativeSizeText": 1.5,
-      "plotSeparateLines": {
-        "optionKey": "variable",
-        "types": [],
-        "value": []
-      },
-      "plotSeparatePlots": {
-        "optionKey": "variable",
-        "types": [],
-        "value": []
-      },
-      "plotTheme": "jasp",
-      "plotTransparency": 0.7,
-      "plotWidth": 480,
-      "randomEffectEstimate": false,
-      "randomEffects": [],
-      "randomVariables": {
-        "types": [],
-        "value": []
-      },
-      "seed": 1,
-      "setSeed": false,
-      "trendsCiLevel": 0.95,
-      "trendsContrast": false,
-      "trendsContrasts": [],
-      "trendsSd": 1,
-      "trendsTrendVariable": {
-        "optionKey": "variable",
-        "types": [],
-        "value": []
-      },
-      "trendsVariables": {
-        "optionKey": "variable",
-        "types": [],
-        "value": []
-      },
-      "varianceCorrelationEstimate": false,
-      "family": "bernoulli",
-      "link": "logit",
-      "dependentAggregation": {
-        "types": [],
-        "value": ""
-      },
-      "marginalMeansResponse": true
-    },
-    "meta": {
-      "dependent": {
-        "shouldEncode": true
-      },
-      "fixedEffects": {
-        "shouldEncode": true
-      },
-      "fixedVariables": {
-        "shouldEncode": true
-      },
-      "marginalMeansTerms": {
-        "shouldEncode": true
-      },
-      "mcmcDiagnosticsHorizontal": {
-        "shouldEncode": true
-      },
-      "mcmcDiagnosticsVertical": {
-        "shouldEncode": true
-      },
-      "plotBackgroundData": {
-        "shouldEncode": true
-      },
-      "plotHorizontalAxis": {
-        "shouldEncode": true
-      },
-      "plotSeparateLines": {
-        "shouldEncode": true
-      },
-      "plotSeparatePlots": {
-        "shouldEncode": true
-      },
-      "randomVariables": {
-        "shouldEncode": true
-      },
-      "trendsTrendVariable": {
-        "shouldEncode": true
-      },
-      "trendsVariables": {
-        "shouldEncode": true
-      },
-      "dependentAggregation": {
-        "shouldEncode": true
+      "meta": {
+         "dependent": {
+            "shouldEncode": true
+         },
+         "fixedEffects": {
+            "shouldEncode": true
+         },
+         "fixedVariables": {
+            "shouldEncode": true
+         },
+         "marginalMeansTerms": {
+            "shouldEncode": true
+         },
+         "mcmcDiagnosticsHorizontal": {
+            "shouldEncode": true
+         },
+         "mcmcDiagnosticsVertical": {
+            "shouldEncode": true
+         },
+         "plotBackgroundData": {
+            "shouldEncode": true
+         },
+         "plotHorizontalAxis": {
+            "shouldEncode": true
+         },
+         "plotSeparateLines": {
+            "shouldEncode": true
+         },
+         "plotSeparatePlots": {
+            "shouldEncode": true
+         },
+         "randomVariables": {
+            "shouldEncode": true
+         },
+         "trendsTrendVariable": {
+            "shouldEncode": true
+         },
+         "trendsVariables": {
+            "shouldEncode": true
+         },
+         "dependentAggregation": {
+            "shouldEncode": true
+         }
       }
-    }
-  }
+   },
+   "Power": {
+      "module": "jaspPower",
+      "options": {
+         "test": "independentSamplesTTest",
+         "calculation": "sampleSize",
+         "effectDirection": "greater",
+         "baselineProportion": 0.5,
+         "comparisonProportion": 0.6,
+         "effectSize": 0.5,
+         "varianceRatio": 2,
+         "power": 0.9,
+         "alpha": 0.05,
+         "sampleSize": 20,
+         "sampleSizeRatio": 1,
+         "alternative": "twoSided",
+         "powerContour": true,
+         "powerDemonstration": false,
+         "powerByEffectSize": true,
+         "powerBySampleSize": false,
+         "text": true,
+         "firstGroupMean": 0,
+         "secondGroupMean": 0,
+         "testValue": 0,
+         "firstGroupSd": 1,
+         "populationSd": 1,
+         "secondGroupSd": 1,
+         "saveDataset": false,
+         "effectDirectionSyntheticDataset": "less",
+         "plotWidth": 480,
+         "plotHeight": 320,
+         "setSeed": false,
+         "seed": 1
+      }
+   }
 }

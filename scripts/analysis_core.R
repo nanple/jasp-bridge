@@ -23,7 +23,10 @@ jb_module_map <- list(
   "MixedModelsLMM" = list(bundle = "jaspMixedModels", pkg = "jaspMixedModels"),
   "MixedModelsGLMM" = list(bundle = "jaspMixedModels", pkg = "jaspMixedModels"),
   "MixedModelsBLMM" = list(bundle = "jaspMixedModels", pkg = "jaspMixedModels"),
-  "MixedModelsBGLMM" = list(bundle = "jaspMixedModels", pkg = "jaspMixedModels")
+  "MixedModelsBGLMM" = list(bundle = "jaspMixedModels", pkg = "jaspMixedModels"),
+  "ClassicalMetaAnalysis" = list(bundle = "jaspMetaAnalysis", pkg = "jaspMetaAnalysis"),
+  "FunnelPlot" = list(bundle = "jaspMetaAnalysis", pkg = "jaspMetaAnalysis"),
+  "Power" = list(bundle = "jaspPower", pkg = "jaspPower")
 )
 
 jb_anova_force_null <- c(
@@ -350,13 +353,22 @@ jb_run_analysis <- function(request, runtime) {
     try(suppressPackageStartupMessages(library(blavaan)), silent = TRUE)
   }
 
-  dataset <- utils::read.csv(
-    request$data_path,
-    check.names = FALSE,
-    stringsAsFactors = FALSE,
-    na.strings = c("", "NA"),
-    fileEncoding = "UTF-8"
-  )
+  data_path <- request$data_path
+  if (is.null(data_path) || !nzchar(data_path) || !file.exists(data_path)) {
+    if (identical(name, "Power")) {
+      dataset <- data.frame(placeholder = numeric(0))
+    } else {
+      stop(sprintf("Data file not found: %s", data_path))
+    }
+  } else {
+    dataset <- utils::read.csv(
+      data_path,
+      check.names = FALSE,
+      stringsAsFactors = FALSE,
+      na.strings = c("", "NA"),
+      fileEncoding = "UTF-8"
+    )
+  }
   # JASP's data model treats categorical columns as factors.
   for (column in names(dataset)) {
     if (is.character(dataset[[column]])) dataset[[column]] <- factor(dataset[[column]])
@@ -368,6 +380,91 @@ jb_run_analysis <- function(request, runtime) {
   for (key in names(request$options)) {
     options[[key]] <- jb_simplify_opt(request$options[[key]])
   }
+
+
+
+
+  jb_missing_opt <- function(x) {
+    if (is.null(x)) return(TRUE)
+    if (length(x) == 0) return(TRUE)
+    if (length(x) == 1 && is.atomic(x) && is.na(x)) return(TRUE)
+    if (is.character(x) && length(x) == 1 && !nzchar(x)) return(TRUE)
+    FALSE
+  }
+  jb_analysis_defaults_path <- function() {
+    candidates <- c(
+      file.path("src", "export", "analysisOptionDefaults.json"),
+      file.path("..", "src", "export", "analysisOptionDefaults.json"),
+      file.path(getwd(), "src", "export", "analysisOptionDefaults.json")
+    )
+    homes <- c(
+      file.path(Sys.getenv("USERPROFILE"), ".workbuddy", "jasp-bridge", "src", "export", "analysisOptionDefaults.json"),
+      file.path(Sys.getenv("HOME"), ".workbuddy", "jasp-bridge", "src", "export", "analysisOptionDefaults.json"),
+      file.path(Sys.getenv("JASP_BRIDGE_ROOT"), "src", "export", "analysisOptionDefaults.json")
+    )
+    # Also search from this script when sourced with chdir-like layouts.
+    for (frame in sys.frames()) {
+      ofile <- tryCatch(frame$ofile, error = function(e) NULL)
+      if (!is.null(ofile) && nzchar(ofile)) {
+        candidates <- c(file.path(dirname(normalizePath(ofile)), "..", "src", "export", "analysisOptionDefaults.json"), candidates)
+        break
+      }
+    }
+    candidates <- c(candidates, homes)
+    for (cand in candidates) {
+      if (nzchar(cand) && file.exists(cand)) return(normalizePath(cand))
+    }
+    NULL
+  }
+  if (name %in% c("ClassicalMetaAnalysis", "FunnelPlot")) {
+    defaults_path <- jb_analysis_defaults_path()
+    if (!is.null(defaults_path)) {
+      all_defaults <- tryCatch(
+        jsonlite::fromJSON(defaults_path, simplifyVector = FALSE),
+        error = function(e) NULL
+      )
+      defs <- if (!is.null(all_defaults)) all_defaults[[name]] else NULL
+      if (!is.null(defs)) {
+        for (key in names(defs)) {
+          if (jb_missing_opt(options[[key]])) options[[key]] <- defs[[key]]
+        }
+      }
+    }
+    if (identical(name, "ClassicalMetaAnalysis")) {
+      hard <- list(
+        analysis = "metaAnalysis",
+        method = "restrictedML",
+        fixedEffectTest = "knha",
+        effectSizeModelIncludeIntercept = TRUE,
+        heterogeneityModelIncludeIntercept = TRUE,
+        effectSizeModelTerms = list(),
+        heterogeneityModelTerms = list(),
+        weightedEstimation = TRUE,
+        fixParametersWeights = FALSE,
+        fixParametersWeightsVariable = "",
+        fixParametersTau2 = FALSE,
+        advancedExtendMetaforCall = FALSE,
+        confidenceIntervalsLevel = 0.95,
+        optimizerInitialTau2 = FALSE,
+        optimizerConvergenceTolerance = FALSE,
+        optimizerConvergenceRelativeTolerance = FALSE,
+        optimizerMaximumIterations = FALSE,
+        optimizerMaximumEvaluations = FALSE,
+        optimizerMaximumRestarts = FALSE,
+        optimizerInitialTrustRegionRadius = FALSE,
+        optimizerFinalTrustRegionRadius = FALSE,
+        optimizerStepAdjustment = FALSE,
+        optimizerMinimumTau2 = FALSE,
+        optimizerMaximumTau2 = FALSE,
+        permutationTest = FALSE,
+        showMetaforRCode = FALSE
+      )
+      for (key in names(hard)) {
+        if (jb_missing_opt(options[[key]])) options[[key]] <- hard[[key]]
+      }
+    }
+  }
+
 
   wrapper <- tryCatch(get(name, asNamespace(entry$pkg)), error = function(e) NULL)
   if (is.null(wrapper) || !is.function(wrapper)) {
@@ -451,22 +548,30 @@ jb_run_analysis <- function(request, runtime) {
   analysisId <- if (!is.null(request$analysis_id)) as.integer(request$analysis_id) else jb_analysis_id()
   jb_prepare_jasp_results_dir(outputDir, analysisId)
 
-  encoded <- jaspTools::encodeOptionsAndDataset(options, dataset)
-  encodingMap <- if (!is.null(encoded$encodingMap) && is.data.frame(encoded$encodingMap)) {
-    encoded$encodingMap
-  } else {
-    data.frame(original = character(), encoded = character(), stringsAsFactors = FALSE)
-  }
-  if (nrow(encodingMap) > 0) {
-    result <- jaspTools::runAnalysis(
-      name,
-      encoded$dataset,
-      encoded$options,
-      view = FALSE,
-      encodedDataset = TRUE
-    )
-  } else {
+  # Nested `factors` / indicator lists are not reliably rewritten by
+  # encodeOptionsAndDataset. Prefer the unencoded path for those analyses.
+  has_nested_factors <- !is.null(options$factors) && length(options$factors) > 0
+  encodingMap <- data.frame(original = character(), encoded = character(), stringsAsFactors = FALSE)
+  if (has_nested_factors) {
     result <- jaspTools::runAnalysis(name, dataset, options, view = FALSE)
+  } else {
+    encoded <- jaspTools::encodeOptionsAndDataset(options, dataset)
+    encodingMap <- if (!is.null(encoded$encodingMap) && is.data.frame(encoded$encodingMap)) {
+      encoded$encodingMap
+    } else {
+      data.frame(original = character(), encoded = character(), stringsAsFactors = FALSE)
+    }
+    if (nrow(encodingMap) > 0) {
+      result <- jaspTools::runAnalysis(
+        name,
+        encoded$dataset,
+        encoded$options,
+        view = FALSE,
+        encodedDataset = TRUE
+      )
+    } else {
+      result <- jaspTools::runAnalysis(name, dataset, options, view = FALSE)
+    }
   }
 
   tables <- jb_collect_tables(result$results)

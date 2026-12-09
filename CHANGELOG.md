@@ -1,9 +1,24 @@
 # Changelog
 
-## Unreleased
+## 0.3.6 - 2026-12-09
 
-- 将对外中文标题定为《基于 MCP 协议的 Agent 平台 JASP 插件》，英文标题定为 JASP Plugin for MCP Agent Platforms。仓库与包名仍为 `jasp-bridge`，版本仍为 0.3.5。
-- GitHub 默认 README 改为英文；中文版保留为 `README.zh-CN.md`。实用指南提供英文 `GUIDE.md` 与中文 `GUIDE.zh-CN.md`，文首互相链接。
+新增三类可确认、经本机 JASP 引擎验证的分析方法：测量等值、经典元分析（含漏斗图）、功效分析。同时把此前已在 main、但未进正式版的中英双语标题与文档更新一并纳入发布。分析类型现为 **26 类**，MCP 工具仍为 **16 个**，版本号是 **0.3.6**，不是 3.0.0。
+
+### 新方法
+
+- **测量等值（`measurement_invariance`）**：多组 CFA（`jaspFactor::confirmatoryFactorAnalysis`），通过分组变量 + `invarianceTesting`（configural / metric / scalar / strict / structural）检验。可说「按性别做测量等值 / 弱等值」。需因子结构与分组列；多组下默认关闭 reliability 表（避免 jaspFactor 多组信度表崩溃）。
+- **经典元分析（`meta_analysis`）**：`jaspMetaAnalysis::ClassicalMetaAnalysis`，输入效应量列与标准误列（可选研究标签），Restricted ML 合并效应、异质性与森林图相关输出。可说「做元分析 / 画森林图」。
+- **漏斗图（`funnel_plot`）**：同模块 `FunnelPlot`，用于发表偏倚/不对称检验。可说「画漏斗图看发表偏倚」。
+- **功效分析（`power`）**：本机已安装的 `jaspPower::Power`（不另做 Python 旁路计算）。支持独立/配对/单样本 t 等；可求样本量、功效或效应量。可不依赖数据列（无数据时用占位表）。可说「独立样本 t 检验功效分析，效应量 0.5，功效 0.8，求样本量」。
+
+### 文档
+
+- 将此前 Unreleased 中的中英双语标题与 README/GUIDE 文档工作并入本版说明（GUIDE 标题为「基于 MCP 协议的 JASP 插件」/ “JASP Plugin based on the MCP Protocol”；README 仍用 2026-11-29 的较长标题）。
+
+### 发布
+
+- GitHub Release `v0.3.6` 提供含 Windows `node.exe` 的便携 zip 与 `latest.json`（不含 JASP 运行时）。
+
 
 ## 0.3.5 - 2026-11-28
 

@@ -407,6 +407,60 @@ export function descriptivesHeavyOptionWarnings(options = {}, context = {}) {
   return warnings;
 }
 
+const INVARIANCE_LEVELS = [
+  [/strict|严格/, "strict"],
+  [/structural|结构/, "structural"],
+  [/scalar|强等值|标量/, "scalar"],
+  [/metric|弱等值|度量|载荷/, "metric"],
+  [/configural|形态/, "configural"],
+];
+
+function detectInvarianceLevel(utterance) {
+  const text = String(utterance || "");
+  for (const [pattern, value] of INVARIANCE_LEVELS) {
+    if (pattern.test(text)) return value;
+  }
+  return "configural";
+}
+
+const POWER_TEST_PATTERNS = [
+  [/配对\s*t|paired\s*samples?\s*t|paired\s*t/i, "pairedSamplesTTest"],
+  [/单样本\s*z|one\s*sample\s*z/i, "oneSampleZTest"],
+  [/单样本\s*t|one\s*sample\s*t/i, "oneSampleTTest"],
+  [/两样本比例|两组比例|two\s*samples?\s*proportion/i, "twoSamplesProportion"],
+  [/单样本比例|one\s*sample\s*proportion/i, "oneSampleProportion"],
+  [/两样本方差|两组方差|two\s*samples?\s*variance/i, "twoSamplesVarianceRatio"],
+  [/单样本方差|one\s*sample\s*variance/i, "oneSampleVarianceRatio"],
+  [/独立样本\s*t|两独立|independent\s*samples?\s*t|two[- ]sample\s*t/i, "independentSamplesTTest"],
+];
+
+function parsePowerUtterance(utterance) {
+  const text = String(utterance || "");
+  const out = {};
+  for (const [pattern, value] of POWER_TEST_PATTERNS) {
+    if (pattern.test(text)) {
+      out.test = value;
+      break;
+    }
+  }
+  if (/求?\s*样本量|sample\s*size|计算\s*n\b|估算样本/i.test(text)) out.calculation = "sampleSize";
+  else if (/求?\s*效应量|effect\s*size/i.test(text) && !/效应量\s*[:=]?\s*\d/i.test(text)) out.calculation = "effectSize";
+  else if (/求?\s*功效|求?\s*效力|calculate\s*power|计算功效/i.test(text)) out.calculation = "power";
+
+  const effect = text.match(/(?:效应量|effect\s*size|cohen'?s?\s*d|d)\s*[=:：]?\s*(-?\d+(?:\.\d+)?)/i);
+  if (effect) out.effectSize = Number(effect[1]);
+  const power = text.match(/(?:功效|效力|power)\s*[=:：]?\s*(0?\.\d+|0|1)/i);
+  if (power) out.power = Number(power[1]);
+  const alpha = text.match(/(?:alpha|α|显著性|显著性水平)\s*[=:：]?\s*(0?\.\d+)/i);
+  if (alpha) out.alpha = Number(alpha[1]);
+  const n = text.match(/(?:样本量|sample\s*size|n)\s*[=:：]?\s*(\d{1,7})/i);
+  if (n && out.calculation !== "sampleSize") out.sampleSize = Number(n[1]);
+  if (/单侧|one[- ]sided/i.test(text)) out.alternative = "greater";
+  else if (/双侧|two[- ]sided/i.test(text)) out.alternative = "twoSided";
+  return out;
+}
+
+
 export const RECIPES = {
   descriptives: {
     key: "descriptives",
@@ -1618,6 +1672,337 @@ export const RECIPES = {
       "报告截距与斜率（及指定的二次/三次）因子均值与方差、拟合指数（CFI、TLI、RMSEA、SRMR）以及协变量对增长因子的回归（如有）。时点默认按变量顺序取 0, 1, 2, …，可用 options.timings 覆盖。",
   },
 
+  measurement_invariance: {
+    key: "measurement_invariance",
+    label: "测量等值",
+    jasp: { analysis: "confirmatoryFactorAnalysis", module: "jaspFactor" },
+    keywords: [
+      "测量等值",
+      "测量不变性",
+      "测量等同性",
+      "多组cfa",
+      "多组验证性",
+      "跨组等值",
+      "measurement invariance",
+      "multi-group cfa",
+      "multigroup cfa",
+    ],
+    roles: {
+      group: {
+        required: true,
+        min: 1,
+        max: 1,
+        kinds: ["nominal", "ordinal"],
+        label: "分组变量（多组 CFA）",
+      },
+      variables: {
+        required: false,
+        min: 3,
+        kinds: ["scale", "ordinal"],
+        label: "观测变量（题项，可选；通常写在 factors 里）",
+      },
+    },
+    buildOptions(vars, context = {}) {
+      const utterance = String(context.utterance || "");
+      return {
+        group: vars.group?.[0] || "",
+        invarianceTesting: detectInvarianceLevel(utterance),
+        samplingWeights: "",
+        fitMeasures: true,
+        // Multi-group reliability table currently crashes in jaspFactor; keep off for invariance.
+        reliability: false,
+        rSquared: true,
+        pathPlot: true,
+        modificationIndices: false,
+        htmt: false,
+        ave: false,
+        kaiserMeyerOlkinTest: false,
+        bartlettTest: false,
+        impliedCovarianceMatrix: false,
+        residualCovarianceMatrix: false,
+        ciLevel: 0.95,
+        estimator: "default",
+        naAction: "fiml",
+        meanStructure: true,
+        latentInterceptsFixedToZero: true,
+        residualSingleIndicatorOmitted: true,
+        residualVariances: true,
+        dependentVariablesCorrelated: true,
+        exogenousLatentsCorrelated: true,
+        secondOrder: [],
+        standardized: "none",
+        pathPlotVariance: true,
+        pathPlotParameter: true,
+      };
+    },
+    validateOptions(options, context = {}) {
+      const questions = [];
+      if (!options.group) {
+        questions.push("测量等值需要指定分组变量（options.group 或 variables.group）。");
+      }
+      const factors = options.factors;
+      if (!Array.isArray(factors) || factors.length === 0) {
+        questions.push(
+          "测量等值需要先给出因子结构：在 options.factors 里传 [{name, title, indicators}]，indicators 为该因子的题项。"
+        );
+        return questions;
+      }
+      const known = new Set(
+        (context.session?.data?.variables || []).map((variable) => variable.name)
+      );
+      for (const factor of factors) {
+        const indicators = factor?.indicators || [];
+        if (indicators.length < 2) {
+          questions.push(`因子「${factor?.name || "?"}」至少需要 2 个指标变量。`);
+        }
+        for (const indicator of indicators) {
+          if (known.size > 0 && !known.has(indicator)) {
+            questions.push(`因子「${factor?.name || "?"}」的指标「${indicator}」不在当前数据集中。`);
+          }
+        }
+      }
+      if (factors.length < 1) {
+        questions.push("测量等值至少需要 1 个潜变量（因子）。");
+      }
+      const level = String(options.invarianceTesting || "").toLowerCase();
+      const allowed = new Set(["configural", "metric", "scalar", "strict", "structural"]);
+      if (level && !allowed.has(level)) {
+        questions.push(
+          `invarianceTesting「${options.invarianceTesting}」无效；可选：configural / metric / scalar / strict / structural。`
+        );
+      }
+      return questions;
+    },
+    apaHint:
+      "报告各组在 configural / metric / scalar（及所需的 strict / structural）水平上的拟合指数（χ²、CFI、RMSEA、SRMR）与逐级比较的 ΔCFI / ΔRMSEA；说明分组变量与最终保留的等值水平。",
+  },
+
+  meta_analysis: {
+    key: "meta_analysis",
+    label: "经典元分析",
+    jasp: { analysis: "ClassicalMetaAnalysis", module: "jaspMetaAnalysis" },
+    keywords: [
+      "元分析",
+      "荟萃分析",
+      "meta-analysis",
+      "meta analysis",
+      "metaanalysis",
+      "森林图",
+      "forest plot",
+      "效应量合并",
+    ],
+    roles: {
+      effectSize: {
+        required: true,
+        min: 1,
+        max: 1,
+        kinds: ["scale"],
+        label: "效应量列",
+      },
+      effectSizeStandardError: {
+        required: true,
+        min: 1,
+        max: 1,
+        kinds: ["scale"],
+        label: "效应量标准误列",
+      },
+      studyLabels: {
+        required: false,
+        min: 1,
+        max: 1,
+        kinds: ["nominal", "ordinal", "scale"],
+        label: "研究标签列（可选）",
+      },
+    },
+    buildOptions(vars) {
+      return {
+        effectSize: vars.effectSize?.[0] || "",
+        effectSizeStandardError: vars.effectSizeStandardError?.[0] || "",
+        studyLabels: vars.studyLabels?.[0] || "",
+        predictors: [],
+        clustering: "",
+        subgroup: "",
+        method: "restrictedML",
+        fixedEffectTest: "knha",
+        // jaspMetaAnalysis readiness: intercept flags must be real booleans
+        effectSizeModelIncludeIntercept: true,
+        effectSizeModelTerms: [],
+        heterogeneityModelIncludeIntercept: true,
+        heterogeneityModelTerms: [],
+        heterogeneityModelLink: "log",
+        analysis: "metaAnalysis",
+        weightedEstimation: true,
+        confidenceIntervals: true,
+        confidenceIntervalsLevel: 0.95,
+        fixParametersWeights: false,
+        fixParametersWeightsVariable: "",
+        fixParametersTau2: false,
+        advancedExtendMetaforCall: false,
+        clusteringUseClubSandwich: true,
+        clusteringSmallSampleCorrection: true,
+        permutationTest: false,
+        heterogeneityTau: true,
+        heterogeneityTau2: true,
+        heterogeneityI2: true,
+        forestPlotStudyInformation: true,
+        forestPlotEffectSizePooledEstimate: true,
+        forestPlotEffectSizePooledEstimateTest: true,
+        forestPlotHeterogeneityEstimateI2: true,
+        forestPlotHeterogeneityEstimateTau: true,
+        forestPlotHeterogeneityTest: true,
+        forestPlotEstimatesAndConfidenceIntervals: true,
+        forestPlotModelInformation: true,
+      };
+    },
+    validateOptions(options) {
+      const questions = [];
+      if (!options.effectSize) questions.push("请指定效应量列（variables.effectSize）。");
+      if (!options.effectSizeStandardError) {
+        questions.push("请指定效应量标准误列（variables.effectSizeStandardError）。");
+      }
+      return questions;
+    },
+    apaHint:
+      "报告合并效应量及其 95% CI、z/t 与 p，以及异质性（τ²、I²、Q 检验）；附森林图。若需漏斗图/发表偏倚，可另做 funnel_plot。",
+  },
+
+  funnel_plot: {
+    key: "funnel_plot",
+    label: "漏斗图（发表偏倚）",
+    jasp: { analysis: "FunnelPlot", module: "jaspMetaAnalysis" },
+    keywords: ["漏斗图", "发表偏倚", "funnel plot", "publication bias", "egger"],
+    roles: {
+      effectSize: {
+        required: true,
+        min: 1,
+        max: 1,
+        kinds: ["scale"],
+        label: "效应量列",
+      },
+      effectSizeStandardError: {
+        required: true,
+        min: 1,
+        max: 1,
+        kinds: ["scale"],
+        label: "效应量标准误列",
+      },
+      studyLabel: {
+        required: false,
+        min: 1,
+        max: 1,
+        kinds: ["nominal", "ordinal", "scale"],
+        label: "研究标签列（可选）",
+      },
+    },
+    buildOptions(vars) {
+      return {
+        effectSize: vars.effectSize?.[0] || "",
+        effectSizeStandardError: vars.effectSizeStandardError?.[0] || "",
+        studyLabel: vars.studyLabel?.[0] || "",
+        method: "restrictedML",
+        funnelPlotAsymmetryTests: true,
+        funnelPlotAsymmetryTestsMetaRegression: true,
+        funnelUnderH1: true,
+        trimAndFill: false,
+        failSafeN: false,
+      };
+    },
+    validateOptions(options) {
+      const questions = [];
+      if (!options.effectSize) questions.push("请指定效应量列（variables.effectSize）。");
+      if (!options.effectSizeStandardError) {
+        questions.push("请指定效应量标准误列（variables.effectSizeStandardError）。");
+      }
+      return questions;
+    },
+    apaHint: "报告漏斗图形态与不对称检验（如 Egger / 回归法）；若做 trim-and-fill 或 fail-safe N，一并说明。",
+  },
+
+  power: {
+    key: "power",
+    label: "功效分析",
+    jasp: { analysis: "Power", module: "jaspPower" },
+    requiresData: false,
+    keywords: [
+      "功效分析",
+      "效力分析",
+      "统计功效",
+      "power analysis",
+      "样本量估算",
+      "样本量为",
+      "求样本量",
+      "计算功效",
+    ],
+    roles: {},
+    buildOptions(_vars, context = {}) {
+      return {
+        test: "independentSamplesTTest",
+        calculation: "sampleSize",
+        effectSize: 0.5,
+        power: 0.8,
+        alpha: 0.05,
+        sampleSize: 20,
+        sampleSizeRatio: 1,
+        alternative: "twoSided",
+        effectDirection: "greater",
+        baselineProportion: 0.5,
+        comparisonProportion: 0.6,
+        varianceRatio: 2,
+        powerContour: true,
+        powerDemonstration: false,
+        powerByEffectSize: true,
+        powerBySampleSize: false,
+        text: true,
+        saveDataset: false,
+        ...parsePowerUtterance(context.utterance || ""),
+      };
+    },
+    normalizeOptions(options, context = {}) {
+      const parsed = parsePowerUtterance(context.utterance || "");
+      const next = { ...options };
+      for (const [key, value] of Object.entries(parsed)) {
+        if (next[key] === undefined || next[key] === null || next[key] === "") next[key] = value;
+      }
+      // Prefer explicit options over utterance guesses when both present.
+      for (const key of Object.keys(options || {})) {
+        if (options[key] !== undefined && options[key] !== null && options[key] !== "") {
+          next[key] = options[key];
+        }
+      }
+      if (!next.alternative) next.alternative = "twoSided";
+      return next;
+    },
+    validateOptions(options) {
+      const questions = [];
+      const tests = new Set([
+        "independentSamplesTTest",
+        "pairedSamplesTTest",
+        "oneSampleTTest",
+        "oneSampleZTest",
+        "oneSampleProportion",
+        "twoSamplesProportion",
+        "oneSampleVarianceRatio",
+        "twoSamplesVarianceRatio",
+      ]);
+      if (!tests.has(String(options.test || ""))) {
+        questions.push(
+          "请指定功效分析的检验类型 options.test（如 independentSamplesTTest / pairedSamplesTTest / oneSampleTTest）。"
+        );
+      }
+      const calcs = new Set(["sampleSize", "power", "effectSize"]);
+      if (!calcs.has(String(options.calculation || ""))) {
+        questions.push("请指定计算目标 options.calculation：sampleSize（求 n）、power（求功效）或 effectSize（求效应量）。");
+      }
+      const power = Number(options.power);
+      const alpha = Number(options.alpha);
+      if (!(power > 0 && power < 1)) questions.push("功效 power 应在 (0,1) 之间，例如 0.8。");
+      if (!(alpha > 0 && alpha < 1)) questions.push("显著性水平 alpha 应在 (0,1) 之间，例如 0.05。");
+      return questions;
+    },
+    apaHint:
+      "说明检验类型、单侧/双侧、α、目标功效（或给定 n）、效应量约定（如 Cohen's d）以及求得的样本量或功效；可附图中的功效曲线。",
+  },
+
 };
 
 export function listRecipes() {
@@ -1630,6 +2015,11 @@ export function getRecipe(key) {
 
 // 明确的方法短语优先，避免“重复测量方差分析”被 ANOVA 抢先识别。
 const METHOD_PRIORITY = [
+  [/测量等值|测量不变性|测量等同性|多组\s*cfa|跨组等值|measurement\s*invariance|multi-?group\s*cfa/i, "measurement_invariance"],
+  [/漏斗图|发表偏倚|funnel\s*plot|publication\s*bias|\begger\b/i, "funnel_plot"],
+  [/元分析|荟萃分析|meta-?analysis|森林图|forest\s*plot/i, "meta_analysis"],
+  [/功效分析|效力分析|统计功效|power\s*analysis|样本量估算|求样本量|计算功效/i, "power"],
+
   [/贝叶斯\s*(中介|调节)|bayesian\s*(process|mediation|moderation)|贝叶斯process/i, "process_bayesian"],
   [/贝叶斯.{0,16}广义|贝叶斯.{0,8}(二项|泊松|计数|logistic)|bayesian\s*generalized|\bbglmm\b/i, "mixed_bglmm"],
   [/贝叶斯.{0,12}(线性)?混合|bayesian\s*(linear\s*)?mixed|\bblmm\b/i, "mixed_blmm"],
@@ -1670,6 +2060,11 @@ export function detectRecipe(utterance) {
 
 // 只认明确的方法名。组内/被试内/重复测量等设计用语交给方法顾问，不在这里直接落成某一个配方。
 const METHOD_NAME_PRIORITY = [
+  [/测量等值|测量不变性|测量等同性|多组\s*cfa|跨组等值|measurement\s*invariance|multi-?group\s*cfa/i, "measurement_invariance"],
+  [/漏斗图|发表偏倚|funnel\s*plot|publication\s*bias|\begger\b/i, "funnel_plot"],
+  [/元分析|荟萃分析|meta-?analysis|森林图|forest\s*plot/i, "meta_analysis"],
+  [/功效分析|效力分析|统计功效|power\s*analysis|样本量估算|求样本量|计算功效/i, "power"],
+
   [/贝叶斯\s*(中介|调节)|bayesian\s*(process|mediation|moderation)|贝叶斯process/i, "process_bayesian"],
   [/贝叶斯.{0,16}广义|贝叶斯.{0,8}(二项|泊松|计数|logistic)|bayesian\s*generalized|\bbglmm\b/i, "mixed_bglmm"],
   [/贝叶斯.{0,12}(线性)?混合|bayesian\s*(linear\s*)?mixed|\bblmm\b/i, "mixed_blmm"],
@@ -1717,3 +2112,5 @@ export function detectNamedMethod(utterance) {
   }
   return best;
 }
+
+export { detectInvarianceLevel, parsePowerUtterance };

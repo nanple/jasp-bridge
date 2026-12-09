@@ -481,7 +481,7 @@ server.registerTool(
         header,
         body,
         "",
-        "`*` 表示必填角色。当前 22 类均已可用：描述统计、信度（α 与 ω）、相关、独立与配对 t 检验、方差分析、协方差分析、重复测量方差分析、回归、Process 与贝叶斯 Process、线性/广义线性混合模型及贝叶斯混合模型、EFA/PCA/CFA、SEM、PLS-SEM、MIMIC、潜变量增长曲线。EFA/PCA 至少需要 3 个观测变量；若用户未指定题项或因子结构，`jasp_plan_analysis` 会根据列名、前缀和类型给出建议方案（明确标为建议，须经 `jasp_confirm_plan` 确认后才执行，也可用 `jasp_update_plan` 修改）。CFA 也可先给建议因子结构，SEM/PLS-SEM 可先给建议测量模型语法；用户仍可显式传入 options.factors / options.models。描述统计的 Shapiro-Wilk（shapiroWilkTest）与矩阵散点图（matrixPlot）默认关闭，与官方 JASP 一致；不要在用户未要求时打开。变量数达到或超过 15 个且用户仍要求打开时，计划会提醒可能较慢，但不会取消用户的明确要求。测量等值、元分析与功效分析尚未封装。",
+        "`*` 表示必填角色。当前 26 类均已可用：描述统计、信度（α 与 ω）、相关、独立与配对 t 检验、方差分析、协方差分析、重复测量方差分析、回归、Process 与贝叶斯 Process、线性/广义线性混合模型及贝叶斯混合模型、EFA/PCA/CFA、测量等值、SEM、PLS-SEM、MIMIC、潜变量增长曲线、经典元分析、漏斗图、功效分析。EFA/PCA 至少需要 3 个观测变量；若用户未指定题项或因子结构，`jasp_plan_analysis` 会根据列名、前缀和类型给出建议方案（明确标为建议，须经 `jasp_confirm_plan` 确认后才执行，也可用 `jasp_update_plan` 修改）。CFA 也可先给建议因子结构，SEM/PLS-SEM 可先给建议测量模型语法；用户仍可显式传入 options.factors / options.models。描述统计的 Shapiro-Wilk（shapiroWilkTest）与矩阵散点图（matrixPlot）默认关闭，与官方 JASP 一致；不要在用户未要求时打开。变量数达到或超过 15 个且用户仍要求打开时，计划会提醒可能较慢，但不会取消用户的明确要求。测量等值走多组 CFA（group + invarianceTesting）；元分析为 ClassicalMetaAnalysis（效应量+标准误）；漏斗图为 FunnelPlot；功效分析为 jaspPower::Power（可不依赖数据列）。",
       ].join("\n")
     );
   }
@@ -522,6 +522,10 @@ server.registerTool(
           "mixed_lmm",
           "mixed_blmm",
           "mixed_bglmm",
+          "measurement_invariance",
+          "meta_analysis",
+          "funnel_plot",
+          "power",
           "regression",
         ])
         .optional()
@@ -630,6 +634,10 @@ server.registerTool(
           "mixed_lmm",
           "mixed_blmm",
           "mixed_bglmm",
+          "measurement_invariance",
+          "meta_analysis",
+          "funnel_plot",
+          "power",
           "regression",
         ])
         .optional(),
@@ -703,7 +711,8 @@ server.registerTool(
     if (plan.status !== "confirmed" && !force) {
       return fail("❌ 计划尚未确认。请先 `jasp_confirm_plan`，或传 force=true。");
     }
-    if (!session.data?.path || !fs.existsSync(session.data.path)) {
+    const powerNoData = plan.analysis === "power" || plan.jasp?.analysis === "Power";
+    if ((!session.data?.path || !fs.existsSync(session.data.path)) && !powerNoData) {
       return fail("❌ 会话数据文件不存在，请重新加载数据。");
     }
 

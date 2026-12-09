@@ -8,6 +8,21 @@ import { requestWorker } from "./worker.js";
 
 const active = new Set();
 
+function ensureRunData(session, plan, runDir) {
+  const dataPath = path.join(runDir, "data.csv");
+  const source = session?.data?.path;
+  if (source && fs.existsSync(source)) {
+    fs.copyFileSync(source, dataPath);
+    return dataPath;
+  }
+  if (plan?.jasp?.analysis === "Power" || plan?.analysis === "power") {
+    fs.writeFileSync(dataPath, "placeholder\n", "utf8");
+    return dataPath;
+  }
+  throw new Error(`数据文件不存在：${source || "(未加载)"}`);
+}
+
+
 function runnerScriptPath() {
   return fileURLToPath(new URL("../../scripts/run_analysis.R", import.meta.url));
 }
@@ -40,9 +55,7 @@ export function readResult(runDir) {
 export function writeDryRun({ session, plan, sessionRunsDir, seed = 1 }) {
   const runId = newId("r");
   const runDir = ensureDir(path.join(sessionRunsDir, runId));
-  const dataSource = session.data.path;
-  if (!fs.existsSync(dataSource)) throw new Error(`数据文件不存在：${dataSource}`);
-  fs.copyFileSync(dataSource, path.join(runDir, "data.csv"));
+  ensureRunData(session, plan, runDir);
 
   const request = buildRequest(plan, { seed });
   fs.writeFileSync(path.join(runDir, "request.json"), JSON.stringify(request, null, 2), "utf8");
@@ -71,10 +84,7 @@ export function startRun({ session, plan, sessionRunsDir, seed = 1, timeoutMs = 
 
   const runId = newId("r");
   const runDir = ensureDir(path.join(sessionRunsDir, runId));
-  const dataSource = session.data.path;
-  if (!fs.existsSync(dataSource)) throw new Error(`数据文件不存在：${dataSource}`);
-  const dataPath = path.join(runDir, "data.csv");
-  fs.copyFileSync(dataSource, dataPath);
+  const dataPath = ensureRunData(session, plan, runDir);
 
   const request = buildRequest(plan, { seed });
   const requestPath = path.join(runDir, "request.json");

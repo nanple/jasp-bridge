@@ -4,7 +4,7 @@
 
 以 **WorkBuddy 为对话入口**、**JASP 为统计引擎**的 MCP 插件（仓库与包名：`jasp-bridge`）。用户在 WorkBuddy 里用自然语言提需求，插件把需求整理成可确认的分析计划，再调用本机 JASP/R 执行，最后把结果以 Markdown 表格 + APA 报告提示返回对话。
 
-> 当前状态（0.3.5，2026-11-28）：**22 类**可运行分析，**16 个** MCP 工具。本版不是新方法包。只有数据、还不清楚实验设计时，也会先给出描述统计，并列出几种说得通、需确认后才执行的候选方法。同时修复了 Windows 上相关/回归的非法正则、把「每人一行」的宽表误判成长格式，以及描述统计表出现 `[object Object]` 的问题。可以说「组内」等设计用语，并用「反应时」等口语对上 `rt` 这类列名；未点名方法时，插件会对照已加载的表格给出可确认的建议。量表总分只作为建议，不会自动计算或反向计分。多因素组内设计目前仍不能跑。生成的 `.jasp` 会把结果表中的编码列名（`jaspColumnN`）还原为原始变量名，并写入变量标题与 SPSS 值标签。描述统计默认关闭 Shapiro-Wilk 与矩阵散点图；用户明确要求时仍可打开。可直接加载 Excel（`.xlsx` / `.xls`）和 SPSS（`.sav`）。统计数字、表、图和 `.jasp` 只由本机 JASP 引擎产生，宿主只负责转发和展示。其中 `RegressionLinear`、配对 t、ANCOVA、ANOVA 仍标 beta。本机没有 R/jaspTools 时会进入 **dry-run**，只生成可复现工件，不产生统计数字。
+> 当前状态（0.3.6，2026-12-09）：**26 类**可运行分析，**16 个** MCP 工具。本版新增测量等值、经典元分析/漏斗图与功效分析。只有数据、还不清楚实验设计时，也会先给出描述统计，并列出几种说得通、需确认后才执行的候选方法。同时修复了 Windows 上相关/回归的非法正则、把「每人一行」的宽表误判成长格式，以及描述统计表出现 `[object Object]` 的问题。可以说「组内」等设计用语，并用「反应时」等口语对上 `rt` 这类列名；未点名方法时，插件会对照已加载的表格给出可确认的建议。量表总分只作为建议，不会自动计算或反向计分。多因素组内设计目前仍不能跑。生成的 `.jasp` 会把结果表中的编码列名（`jaspColumnN`）还原为原始变量名，并写入变量标题与 SPSS 值标签。描述统计默认关闭 Shapiro-Wilk 与矩阵散点图；用户明确要求时仍可打开。可直接加载 Excel（`.xlsx` / `.xls`）和 SPSS（`.sav`）。统计数字、表、图和 `.jasp` 只由本机 JASP 引擎产生，宿主只负责转发和展示。其中 `RegressionLinear`、配对 t、ANCOVA、ANOVA 仍标 beta。本机没有 R/jaspTools 时会进入 **dry-run**，只生成可复现工件，不产生统计数字。
 >
 > 源码与 Release：https://github.com/nanple/jasp-bridge
 > 随包实用指南见 [GUIDE.zh-CN.md](GUIDE.zh-CN.md)，图文版见 `docs/visual-guide.pdf`，示例数据在 `examples/demo.csv`、`examples/factor-demo.csv`、`examples/mixed-demo.csv`。
@@ -83,7 +83,7 @@ JASP 免费开源，结果随选项即时更新，假设检验与效应量同时
 
 ### 3.1 一键安装（推荐，方案 B）
 
-从 GitHub Release 下载官方便携包 [jasp-bridge-0.3.5-portable.zip](https://github.com/nanple/jasp-bridge/releases/download/v0.3.5/jasp-bridge-0.3.5-portable.zip)，解压后在该目录运行：
+从 GitHub Release 下载官方便携包 [jasp-bridge-0.3.6-portable.zip](https://github.com/nanple/jasp-bridge/releases/download/v0.3.6/jasp-bridge-0.3.6-portable.zip)，解压后在该目录运行：
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\install.ps1
@@ -205,7 +205,7 @@ JASPDesktop.exe <template.jasp> --report <输出目录> --logToFile --timeOut=5
 | `jasp_download_update` | 下载更新 zip，校验 SHA256，解压后返回安装命令 |
 | `jasp_run_template` | 用 `.jasp` 模板调 JASP `--report` 生成 PDF/HTML |
 
-### 当前支持的 22 类分析
+### 当前支持的 26 类分析
 
 | 方法 | JASP 分析 | 状态 |
 | --- | --- | --- |
@@ -224,6 +224,10 @@ JASPDesktop.exe <template.jasp> --report <输出目录> --logToFile --timeOut=5
 | `sem` | `SEM` | 实测通过（未给语法时可先给建议测量模型，确认后再跑） |
 | `plssem` | `PLSSEM` | 实测通过（需 PLS 复合测量语法 + bootstrap CI） |
 | `mimic` | `MIMIC` | 实测通过（指标 ≥ 3，预测变量须为连续或二分） |
+| `measurement_invariance` | `confirmatoryFactorAnalysis` | empirically verified (multi-group CFA / 测量等值) |
+| `meta_analysis` | `ClassicalMetaAnalysis` | empirically verified |
+| `funnel_plot` | `FunnelPlot` | empirically verified |
+| `power` | `Power` | empirically verified (jaspPower; data optional) |
 | `latent_growth` | `LatentGrowthCurve` | 实测通过（至少 3 个连续重复测量变量） |
 | `mixed_lmm` | `MixedModelsLMM` | 实测通过（随机截距，可选随机斜率） |
 | `mixed_glmm` | `MixedModelsGLMM` | 实测通过（二项 / Poisson / 高斯族） |
@@ -271,7 +275,7 @@ npm run progress -- --port 9000
 
 | 端点 | 内容 |
 | --- | --- |
-| `GET /progress.json` | 机器可读快照：阶段、已完成、下一步、已知问题、待办、22 类分析清单、最近改动文件、会话记录、安装副本漂移 |
+| `GET /progress.json` | 机器可读快照：阶段、已完成、下一步、已知问题、待办、26 类分析清单、最近改动文件、会话记录、安装副本漂移 |
 | `GET /progress.md` | 同一份内容的 Markdown 简报（含「在别的机器人里继续用的提示词」） |
 | `GET /handoff.md` `/readme.md` `/guide.md` `/changelog.md` | 文档原文 |
 | `GET /analyses.json` | 每个分析的关键字、JASP 分析名、变量角色 |
@@ -335,8 +339,8 @@ MCP 侧也提供同名工具 `jasp_progress`（`format=markdown|json`），两�
 
 ## 10. 路线图
 
-- **当前（0.3.5）**：只有数据、不清楚实验设计时，也会先给出描述统计和可确认的候选方法。同时修复了 Windows 上相关/回归的非法正则、把「每人一行」的宽表误判成长格式，以及描述统计表出现 `[object Object]` 的问题。仍为 22 类分析、16 个 MCP 工具，不是新方法包。0.3.4 已提高对实验描述和数据列的可识别度（组内/组间等设计用语、口语别名对列名、未点名方法时的可确认建议）。量表总分只作为建议，不会自动计算；多因素组内设计目前仍不能跑。0.3.3 已让生成的 `.jasp` 把结果表中的编码列名还原为原始变量名，并写入变量标题与值标签。0.3.2 已将描述统计的 Shapiro-Wilk 与矩阵散点图改为默认关闭。0.3.1 已支持直接读取 Excel 和 SPSS。宿主应展示插件返回的表、图和 `.jasp`，不要自行计算。
-- **下一步（3.0 仍未做部分）**：测量等值、元分析、功效分析、更接近 APA 的表格、更稳定地打开 `.jasp` 文件；已经画进 PNG 的图若仍显示编码名，可在 JASP 中 Refresh。以及更完整的缺失值策略（FIML）。
+- **当前（0.3.6）**：新增测量等值、经典元分析/漏斗图与功效分析（均经本机 JASP 验证）。此前 0.3.5 已支持只有数据时给出描述统计和候选方法，并修复 Windows 上相关/回归的非法正则、把「每人一行」的宽表误判成长格式，以及描述统计表出现 `[object Object]` 的问题。仍为 26 类分析、16 个 MCP 工具，不是新方法包。0.3.4 已提高对实验描述和数据列的可识别度（组内/组间等设计用语、口语别名对列名、未点名方法时的可确认建议）。量表总分只作为建议，不会自动计算；多因素组内设计目前仍不能跑。0.3.3 已让生成的 `.jasp` 把结果表中的编码列名还原为原始变量名，并写入变量标题与值标签。0.3.2 已将描述统计的 Shapiro-Wilk 与矩阵散点图改为默认关闭。0.3.1 已支持直接读取 Excel 和 SPSS。宿主应展示插件返回的表、图和 `.jasp`，不要自行计算。
+- **下一步（仍未做部分）**：更接近 APA 的表格、更稳定地打开 `.jasp` 文件；已经画进 PNG 的图若仍显示编码名，可在 JASP 中 Refresh。以及更完整的缺失值策略（FIML）。
 
 ---
 
@@ -357,16 +361,16 @@ npm start        # 以 stdio 启动 MCP 服务（通常由 WorkBuddy 拉起）
 **A. 便携 zip（推荐给普通用户，方案 B）**
 
 ```powershell
-.\build-release.ps1 -Version 0.3.5 -IncludeNode
+.\build-release.ps1 -Version 0.3.6 -IncludeNode
 ```
 
 生成：
 
 ```text
-dist/jasp-bridge-0.3.5-portable.zip
+dist/jasp-bridge-0.3.6-portable.zip
 ```
 
-官方 0.3.5 便携包约 41 MB，内含 `node_modules`、`src`、`scripts`、文档、示例和 Windows `node.exe`，**不**包含约 1.7 GB 的 JASP 运行时。运行时在安装时从用户本机 JASP 复制。不加 `-IncludeNode` 时体积约 5.5 MB，安装后需使用系统或 WorkBuddy 已有的 Node。
+官方 0.3.6 便携包约 41 MB，内含 `node_modules`、`src`、`scripts`、文档、示例和 Windows `node.exe`，**不**包含约 1.7 GB 的 JASP 运行时。运行时在安装时从用户本机 JASP 复制。不加 `-IncludeNode` 时体积约 5.5 MB，安装后需使用系统或 WorkBuddy 已有的 Node。
 
 **B. npm 包（给开发者，目前未发布）**
 
@@ -375,7 +379,7 @@ dist/jasp-bridge-0.3.5-portable.zip
 **C. 公开下载地址**
 
 - 仓库：https://github.com/nanple/jasp-bridge
-- 便携包：https://github.com/nanple/jasp-bridge/releases/download/v0.3.5/jasp-bridge-0.3.5-portable.zip
+- 便携包：https://github.com/nanple/jasp-bridge/releases/download/v0.3.6/jasp-bridge-0.3.6-portable.zip
 - 更新清单 `latest.json`：https://github.com/nanple/jasp-bridge/releases/latest/download/latest.json
 
 ### 11.2 国内网络方案
@@ -420,8 +424,8 @@ dist/jasp-bridge-0.3.5-portable.zip
 
 ```json
 {
-  "version": "0.3.5",
-  "url": "https://.../jasp-bridge-0.3.5-portable.zip",
+  "version": "0.3.6",
+  "url": "https://.../jasp-bridge-0.3.6-portable.zip",
   "sha256": "<64 位十六进制>",
   "notes": "更新说明",
   "runtime_required": false,
@@ -456,7 +460,7 @@ dist/jasp-bridge-0.3.5-portable.zip
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File "$HOME\.workbuddy\jasp-bridge\update.ps1" `
-  -PackageDir "$HOME\.workbuddy\jasp-bridge\updates\0.3.5\package" `
+  -PackageDir "$HOME\.workbuddy\jasp-bridge\updates\0.3.6\package" `
   -InstallDir "$HOME\.workbuddy\jasp-bridge"
 ```
 

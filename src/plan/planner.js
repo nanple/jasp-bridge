@@ -74,7 +74,7 @@ function attachRecommendation(plan, advice, extra = {}) {
     (advice.specs || []).length > 1;
   if (!hasAdvice) return plan;
 
-  const showScales = !["efa", "pca", "cfa", "sem", "plssem", "reliability"].includes(plan.analysis);
+  const showScales = !["efa", "pca", "cfa", "measurement_invariance", "sem", "plssem", "reliability"].includes(plan.analysis);
   plan.recommendation = {
     schema: "jasp-bridge/recommendation@1",
     design: advice.design,
@@ -416,11 +416,14 @@ export function buildPlan({
   advice: providedAdvice,
   skipPackage = false,
 } = {}) {
-  if (!session?.data) {
+  const namedEarly = analysis || detectNamedMethod(utterance);
+  const recipeEarly = namedEarly ? getRecipe(namedEarly) : null;
+  const allowsNoData = Boolean(recipeEarly?.requiresData === false);
+  if (!session?.data && !allowsNoData) {
     throw new Error("当前会话还没有数据，请先调用 jasp_load_data 或 jasp_ingest_data。");
   }
 
-  const named = analysis || detectNamedMethod(utterance);
+  const named = namedEarly;
   const advice = providedAdvice || buildAdvice({ session, utterance, analysis: named, variables });
   const packageMode = !skipPackage && !named && advice.canAdvise;
 
@@ -522,8 +525,8 @@ export function buildPlan({
     label: recipe.label,
     jasp: recipe.jasp,
     status: questions.length > 0 ? "needs_input" : "proposed",
-    data_ref: session.data.path,
-    n: session.data.n,
+    data_ref: session.data?.path || null,
+    n: session.data?.n ?? null,
     variables: validation.variables,
     options: planOptions,
     questions,

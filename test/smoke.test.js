@@ -815,3 +815,83 @@ test("planner: 贝叶斯广义线性混合模型", () => {
   assert.equal(stillBlmm.analysis, "mixed_blmm");
   assert.equal(stillBlmm.jasp.analysis, "MixedModelsBLMM");
 });
+
+test("planner: 测量等值 / 元分析 / 功效分析", () => {
+  const { session } = fixture();
+  const invariance = buildPlan({
+    session,
+    utterance: "按性别做测量等值，弱等值（metric）",
+    analysis: "measurement_invariance",
+    variables: { group: ["gender"] },
+    options: {
+      factors: [
+        { name: "F1", title: "满意", indicators: ["sat1", "sat2", "sat3"] },
+      ],
+      invarianceTesting: "metric",
+    },
+  });
+  assert.equal(invariance.analysis, "measurement_invariance");
+  assert.equal(invariance.jasp.analysis, "confirmatoryFactorAnalysis");
+  assert.equal(invariance.options.group, "gender");
+  assert.equal(invariance.options.invarianceTesting, "metric");
+  assert.equal(invariance.options.meanStructure, true);
+  assert.equal(invariance.options.reliability, false);
+  assert.equal(invariance.status, "proposed");
+
+  const outDir = fs.mkdtempSync(path.join(os.tmpdir(), "jasp-bridge-meta-"));
+  const metaCsv = `study,yi,sei
+A,0.2,0.08
+B,0.3,0.1
+C,0.1,0.09
+`;
+  const metaData = ingestText(metaCsv, {
+    outDir,
+    name: "meta",
+    types: { yi: "scale", sei: "scale" },
+  });
+  const metaSession = { id: "s_meta", data: metaData };
+  const meta = buildPlan({
+    session: metaSession,
+    utterance: "做经典元分析并画森林图",
+    variables: { effectSize: ["yi"], effectSizeStandardError: ["sei"], studyLabels: ["study"] },
+  });
+  assert.equal(meta.analysis, "meta_analysis");
+  assert.equal(meta.jasp.analysis, "ClassicalMetaAnalysis");
+  assert.equal(meta.options.effectSize, "yi");
+  assert.equal(meta.options.effectSizeStandardError, "sei");
+  assert.equal(meta.options.studyLabels, "study");
+  assert.equal(meta.options.method, "restrictedML");
+  assert.equal(meta.status, "proposed");
+
+  const funnel = buildPlan({
+    session: metaSession,
+    utterance: "画漏斗图看发表偏倚",
+    variables: { effectSize: ["yi"], effectSizeStandardError: ["sei"] },
+  });
+  assert.equal(funnel.analysis, "funnel_plot");
+  assert.equal(funnel.jasp.analysis, "FunnelPlot");
+  assert.equal(funnel.status, "proposed");
+
+  const power = buildPlan({
+    session,
+    utterance: "独立样本 t 检验的功效分析，效应量 0.5，功效 0.8，求样本量",
+  });
+  assert.equal(power.analysis, "power");
+  assert.equal(power.jasp.analysis, "Power");
+  assert.equal(power.options.test, "independentSamplesTTest");
+  assert.equal(power.options.calculation, "sampleSize");
+  assert.equal(power.options.effectSize, 0.5);
+  assert.equal(power.options.power, 0.8);
+  assert.equal(power.options.alternative, "twoSided");
+  assert.equal(power.status, "proposed");
+
+  const powerNoData = buildPlan({
+    session: { id: "s_empty", data: null },
+    utterance: "功效分析，配对 t 检验，效应量 0.4，alpha 0.05，求样本量",
+  });
+  assert.equal(powerNoData.analysis, "power");
+  assert.equal(powerNoData.options.test, "pairedSamplesTTest");
+  assert.equal(powerNoData.options.effectSize, 0.4);
+  assert.equal(powerNoData.options.alpha, 0.05);
+  assert.equal(powerNoData.data_ref, null);
+});

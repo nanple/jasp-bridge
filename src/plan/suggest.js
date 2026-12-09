@@ -120,7 +120,7 @@ export function suggestStructure({
   };
   if (!recipe?.key) return empty;
 
-  const supported = new Set(["efa", "pca", "cfa", "sem", "plssem", "reliability"]);
+  const supported = new Set(["efa", "pca", "cfa", "measurement_invariance", "sem", "plssem", "reliability"]);
   if (!supported.has(recipe.key)) return empty;
 
   const candidates = itemCandidates(session);
@@ -154,7 +154,7 @@ export function suggestStructure({
     }
   }
 
-  if (recipe.key === "cfa") {
+  if (recipe.key === "cfa" || recipe.key === "measurement_invariance") {
     const existing = options.factors;
     if (!Array.isArray(existing) || existing.length === 0) {
       const specified = variables.variables || [];

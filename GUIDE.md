@@ -2,7 +2,7 @@
 
 [English](GUIDE.md) | [中文](GUIDE.zh-CN.md)
 
-Version: 0.3.5 (2026-11-28)  
+Version: 0.3.6 (2026-11-28)  
 For: an MCP host + local JASP (64-bit Windows 10/11). WorkBuddy is one supported host.
 
 > Visual walkthrough: open `docs/visual-guide.html` in a browser, or read `docs/visual-guide.pdf` directly.
@@ -56,7 +56,7 @@ It is not a good fit if you:
 
 ### 4.1 Easiest path if you use WorkBuddy: send the installer to the chat
 
-If your WorkBuddy build can run local commands or file operations, drag `jasp-bridge-0.3.5-portable.zip` into the chat and send:
+If your WorkBuddy build can run local commands or file operations, drag `jasp-bridge-0.3.6-portable.zip` into the chat and send:
 
 ```text
 This is the jasp-bridge installer I downloaded. Please:
@@ -135,10 +135,10 @@ After installation, if you use WorkBuddy, it loads `%USERPROFILE%\.workbuddy\jas
 
 ### 4.6 What is and is not in the portable package
 
-The official `jasp-bridge-0.3.5-portable.zip` is about 41 MB and includes the plugin code, `node_modules`, documentation, examples, and Windows `node.exe`. It does **not** include the roughly 1.7 GB JASP runtime (copied from local JASP by `install.ps1` at install time).
+The official `jasp-bridge-0.3.6-portable.zip` is about 41 MB and includes the plugin code, `node_modules`, documentation, examples, and Windows `node.exe`. It does **not** include the roughly 1.7 GB JASP runtime (copied from local JASP by `install.ps1` at install time).
 
 - Repository: https://github.com/nanple/jasp-bridge
-- Portable package: https://github.com/nanple/jasp-bridge/releases/download/v0.3.5/jasp-bridge-0.3.5-portable.zip
+- Portable package: https://github.com/nanple/jasp-bridge/releases/download/v0.3.6/jasp-bridge-0.3.6-portable.zip
 - Update manifest: https://github.com/nanple/jasp-bridge/releases/latest/download/latest.json
 
 ---
@@ -569,8 +569,15 @@ $HOME\.workbuddy\mcp.json
 
 ## 15. Version and roadmap
 
-- **Current (0.3.5):** Even when you only have a dataset and the experimental design is still unclear, the plugin first provides descriptives and confirmable candidate methods. This release also fixes an illegal regular-expression issue for correlation and regression on Windows, a bug that misclassified one-row-per-person wide tables as long format, and `[object Object]` values in descriptives tables. There are still 22 analysis types and 16 MCP tools; this is not a new methods pack. 0.3.4 already improved recognition of experimental descriptions and data columns (design language such as within- / between-subjects, colloquial aliases for column names, and confirmable suggestions when no method is named). Scale totals are suggestions only and are not computed automatically; multifactor within-subjects designs still cannot be run. 0.3.3 already restores encoded column names in generated `.jasp` result tables to the original variable names, and writes variable titles and value labels. If a plot already rendered as a PNG still shows encoded names (`jaspColumnN`), Refresh it in JASP. 0.3.2 already turned Shapiro-Wilk and the matrix scatter plot off by default in descriptives. 0.3.1 already added direct Excel and SPSS loading. Tables, plots, and `.jasp` files are produced by the JASP engine; the host only displays them. Regression, paired t, ANCOVA, and ANOVA are still marked beta.
-- **Next (still not done for 3.0):** measurement invariance, meta-analysis, power analysis, more APA-like tables, and more reliable opening of `.jasp` files. If a plot already rendered as a PNG still shows encoded names, Refresh it in JASP. Also extend missing-data strategies (FIML / multiple imputation) to more analyses.
+- **Current (0.3.6):** Even when you only have a dataset and the experimental design is still unclear, the plugin first provides descriptives and confirmable candidate methods. This release also fixes an illegal regular-expression issue for correlation and regression on Windows, a bug that misclassified one-row-per-person wide tables as long format, and `[object Object]` values in descriptives tables. There are still 22 analysis types and 16 MCP tools; this is not a new methods pack. 0.3.4 already improved recognition of experimental descriptions and data columns (design language such as within- / between-subjects, colloquial aliases for column names, and confirmable suggestions when no method is named). Scale totals are suggestions only and are not computed automatically; multifactor within-subjects designs still cannot be run. 0.3.3 already restores encoded column names in generated `.jasp` result tables to the original variable names, and writes variable titles and value labels. If a plot already rendered as a PNG still shows encoded names (`jaspColumnN`), Refresh it in JASP. 0.3.2 already turned Shapiro-Wilk and the matrix scatter plot off by default in descriptives. 0.3.1 already added direct Excel and SPSS loading. Tables, plots, and `.jasp` files are produced by the JASP engine; the host only displays them. Regression, paired t, ANCOVA, and ANOVA are still marked beta.
+- 
+### New in 0.3.6
+
+- Measurement invariance: multi-group CFA with `group` + `invarianceTesting` (configural/metric/scalar/strict/structural)
+- Meta-analysis: `ClassicalMetaAnalysis` with effect size + SE columns; funnel plot via `FunnelPlot`
+- Power analysis: `jaspPower::Power` (sample size / power / effect size; data columns optional)
+
+**Next (still not done):** more APA-like tables, and more reliable opening of `.jasp` files. If a plot already rendered as a PNG still shows encoded names, Refresh it in JASP. Also extend missing-data strategies (FIML / multiple imputation) to more analyses.
 
 ---
 

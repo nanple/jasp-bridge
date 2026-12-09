@@ -1,10 +1,10 @@
 {
   "schema": "jasp-bridge/progress@1",
-  "updated_at": "2026-11-28T02:25:00.000Z",
-  "version": "0.3.5",
-  "phase": "0.3.5：方法顾问补强与三项修复",
+  "updated_at": "2026-12-09T09:10:00.000Z",
+  "version": "0.3.6",
+  "phase": "0.3.6：测量等值、元分析与功效分析",
   "status": "released",
-  "summary": "0.3.5 正式发布：只有数据、不清楚实验设计时，也会先给出描述统计和可确认的候选方法。同时修复 Windows 上相关/回归的非法正则、把「每人一行」的宽表误判成长格式，以及描述统计表出现 [object Object] 的问题。仍为 22 类分析、16 个 MCP 工具，不是新方法包。多因素组内设计目前仍不能跑。测量等值、元分析、功效分析、APA 表格、更稳定打开 .jasp 仍属后续 3.0 工作。",
+  "summary": "0.3.6 正式发布：新增测量等值（多组 CFA）、经典元分析与漏斗图、功效分析（jaspPower），经本机 JASP 引擎验证。分析类型 26 类、16 个 MCP 工具。并纳入此前未发布的中英双语文档标题更新。多因素组内设计目前仍不能跑。",
   "completed": [
     "重复测量 ANOVA（球形检验、GG 校正、混合设计、事后比较）",
     "ANOVA 事后比较（Tukey/Holm/Bonferroni/Scheffé/Šidák/FDR）",
@@ -42,16 +42,20 @@
     "方法顾问：只有数据、未说明设计时先给出描述统计和可确认的候选方法（0.3.5）",
     "修复 Windows 上 jb_escape_regex 被 TRE 判定为非法正则的问题（0.3.5）",
     "设计判断改用真实唯一值数量，避免宽表被 levels 预览误判为长格式（0.3.5）",
-    "描述统计 Markdown/CSV 将嵌套单元格平铺为可读数值，不再显示 [object Object]（0.3.5）"
+    "描述统计 Markdown/CSV 将嵌套单元格平铺为可读数值，不再显示 [object Object]（0.3.5）",
+    "测量等值（多组 CFA：group + invarianceTesting）",
+    "经典元分析 ClassicalMetaAnalysis（效应量+标准误，森林图/异质性）",
+    "漏斗图 FunnelPlot（发表偏倚）",
+    "功效分析 jaspPower::Power（可不依赖数据列）",
+    "中英双语 README/GUIDE 标题与文档（并入 0.3.6）",
+    "版本 0.3.6 发布材料与引擎验证"
   ],
   "next": [
-    "测量等值",
-    "元分析",
-    "功效分析",
     "更接近 APA 的表格",
     "已经画进 PNG 的图若仍显示编码名，需在 JASP 中 Refresh 重算",
     "更稳定地打开 .jasp 文件",
-    "缺失值策略（FIML / 多重插补）扩展到各分析"
+    "缺失值策略（FIML / 多重插补）扩展到各分析",
+    "元分析森林图部分高级对齐选项仍可能告警（核心合并效应已可用）"
   ],
   "known_issues": [
     "`.jasp` 自动重算：写入真实 jaspResults 后，JASP 0.99.10 `--report`（无 --hide）与用户 GUI 打开+Refresh 均无 fatalError，结果正常显示。模板 moduleVersion（如 jaspAnova 0.95.5）可能与本机模块（0.96.6）不一致，目前只是警告。",
@@ -62,102 +66,19 @@
     "贝叶斯分析（MixedModelsBLMM / BayesianProcess）默认 MCMC 为 3 条链、500 次 burn-in、1000 次抽样，单次可能需数分钟；验证时用过更短链，ESS 可能偏低。BayesianProcess 必须带先验默认值（beta/nu/psi/rho），否则 blavaan 会在 lavaan→MCMC 语法翻译时失败。",
     "MIMIC 的预测变量只允许连续或二分变量（JASP 模块限制）；多于 2 水平的分类变量（如学历）计划器会追问。分析名为 MIMIC（全大写），不是 QML 文件名 Mimic。",
     "潜变量增长曲线至少需要 3 个连续重复测量变量；时点默认按变量顺序取 0,1,2,…，可用 options.timings = [{variable, timing}] 覆盖。",
-    "MixedModelsBGLMM 与 BLMM 一样，默认 MCMC 为 3 条链、500/1000；验证用过更短链，ESS 可能偏低。因子列方差预检查可能出现非致命 nearOne/NA 警告。"
+    "MixedModelsBGLMM 与 BLMM 一样，默认 MCMC 为 3 条链、500/1000；验证用过更短链，ESS 可能偏低。因子列方差预检查可能出现非致命 nearOne/NA 警告。",
+    "测量等值在多组时默认关闭 reliability（jaspFactor 多组信度表会崩溃）。",
+    "ClassicalMetaAnalysis 的部分森林图对齐选项若缺失可能在绘图阶段告警，不影响合并效应与检验表。"
   ],
   "todos": [
     {
-      "id": "t_jasp_results",
-      "content": "把 jaspResults 写进 .jasp（results 结构 + resources/N/jaspResults.json），让 JASP 打开即显示结果",
+      "id": "t_036_methods",
+      "content": "0.3.6：测量等值 / 元分析 / 功效分析",
       "status": "completed"
     },
     {
-      "id": "t_jasp_rerun",
-      "content": "已确认：用户在 JASP GUI 打开并 Refresh 已写入结果的 .jasp，无 fatalError，结果正常显示（2026-11-25 18:01 Asia/Shanghai）",
-      "status": "completed"
-    },
-    {
-      "id": "t_bayesian",
-      "content": "已封装并经真实引擎验证：MixedModelsBLMM / BayesianProcess，以及 MIMIC / LatentGrowthCurve（分析类型 17→21）",
-      "status": "completed"
-    },
-    {
-      "id": "t_visual_guide",
-      "content": "已重新生成 docs/visual-guide.html 与 visual-guide.pdf（覆盖 22 类分析，含 MixedModelsBGLMM）",
-      "status": "completed"
-    },
-    {
-      "id": "t_publish",
-      "content": "已发布 0.2.0 到 https://github.com/nanple/jasp-bridge/releases/tag/v0.2.0",
-      "status": "completed"
-    },
-    {
-      "id": "t_030_type_and_plan",
-      "content": "0.3.0：类型推断修正 + 可确认的题项/因子建议方案（确认前不执行）",
-      "status": "completed"
-    },
-    {
-      "id": "t_excel_sav_ingest",
-      "content": "Excel（.xlsx/.xls）与 SPSS（.sav）读入已纳入 0.3.1 正式发布",
-      "status": "completed"
-    },
-    {
-      "id": "t_031_release",
-      "content": "发布 0.3.1 到 https://github.com/nanple/jasp-bridge/releases/tag/v0.3.1",
-      "status": "completed"
-    },
-    {
-      "id": "t_descriptives_perf",
-      "content": "描述统计默认关闭 Shapiro-Wilk 与矩阵散点图（变量≥15 且显式打开时警告）已纳入 0.3.2",
-      "status": "completed"
-    },
-    {
-      "id": "t_032_release",
-      "content": "发布 0.3.2 到 https://github.com/nanple/jasp-bridge/releases/tag/v0.3.2",
-      "status": "completed"
-    },
-    {
-      "id": "t_jasp_column_names",
-      "content": "生成的 .jasp 还原原始变量名并写入变量标题与值标签已纳入 0.3.3",
-      "status": "completed"
-    },
-    {
-      "id": "t_033_release",
-      "content": "发布 0.3.3 到 https://github.com/nanple/jasp-bridge/releases/tag/v0.3.3",
-      "status": "completed"
-    },
-    {
-      "id": "t_method_advisor",
-      "content": "方法顾问已纳入 0.3.4：对照表格核实因变量/设计/人口学变量，未点名方法时给出可确认的建议方案。",
-      "status": "completed"
-    },
-    {
-      "id": "t_034_prepare",
-      "content": "0.3.4 本地发布材料已预备（版本号、文档、便携包与校验哈希）；尚未 push、打 tag 或创建 GitHub Release。",
-      "status": "completed"
-    },
-    {
-      "id": "t_034_release",
-      "content": "发布 0.3.4 到 https://github.com/nanple/jasp-bridge/releases/tag/v0.3.4，并同步到 WorkBuddy 与桌面包。",
-      "status": "completed"
-    },
-    {
-      "id": "t_data_only_advise",
-      "content": "方法顾问：只有数据、不清楚实验设计时先给描述统计和候选方法（本地已完成，尚未作为新版本发布）。",
-      "status": "completed"
-    },
-    {
-      "id": "t_three_local_fixes",
-      "content": "本地修复：Windows TRE 正则、宽格式误判为长格式、描述统计 [object Object]（尚未作为新版本发布）。",
-      "status": "completed"
-    },
-    {
-      "id": "t_035_prepare",
-      "content": "0.3.5 本地发布材料已预备（版本号、文档、便携包与校验哈希）。",
-      "status": "completed"
-    },
-    {
-      "id": "t_035_release",
-      "content": "发布 0.3.5 到 https://github.com/nanple/jasp-bridge/releases/tag/v0.3.5，并同步到 WorkBuddy 与桌面包。",
+      "id": "t_036_release",
+      "content": "发布 0.3.6 到 GitHub Release 并同步桌面与 WorkBuddy",
       "status": "pending"
     }
   ],
@@ -165,7 +86,7 @@
     "smoke": "npm run smoke",
     "status": "npm run status",
     "progress": "npm run progress",
-    "build": ".\\\\build-release.ps1 -Version 0.3.5 -IncludeNode"
+    "build": ".\\\\build-release.ps1 -Version 0.3.6 -IncludeNode"
   },
   "paths": {
     "recipes": "src/plan/recipes.js",

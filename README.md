@@ -4,7 +4,7 @@
 
 An MCP plugin that uses **WorkBuddy as the chat front end** and **JASP as the statistics engine** (repository and package name: `jasp-bridge`). You describe what you need in natural language inside WorkBuddy; the plugin turns that into a confirmable analysis plan, runs it with local JASP/R, and returns the results as Markdown tables plus APA-style reporting hints.
 
-> Current status (0.3.5, 2026-11-28): **22** runnable analysis types and **16** MCP tools. This release is not a new methods pack. Even when you only have a dataset and the experimental design is still unclear, the plugin first provides descriptives and lists a few plausible candidate methods that run only after you confirm them. This release also fixes an illegal regular-expression issue for correlation and regression on Windows, a bug that misclassified one-row-per-person wide tables as long format, and `[object Object]` values in descriptives tables. You can use design language such as “within-subjects” (组内), and colloquial names such as “reaction time” (反应时) can be matched to columns like `rt`. When you do not name a method, the plugin still offers confirmable suggestions based on the loaded table. Scale totals are suggestions only; the plugin does not compute them or reverse-score items automatically. Multifactor within-subjects designs still cannot be run. Generated `.jasp` files restore encoded column names (`jaspColumnN`) in result tables to the original variable names, and they write variable titles and SPSS value labels. Descriptives turn Shapiro-Wilk and the matrix scatter plot off by default; you can still turn them on when you ask. Excel (`.xlsx` / `.xls`) and SPSS (`.sav`) files can be loaded directly. Statistics, tables, plots, and `.jasp` files are produced only by the local JASP engine; the host only forwards and displays them. `RegressionLinear`, paired *t*, ANCOVA, and ANOVA are still marked beta. If local R/jaspTools is unavailable, the plugin falls back to **dry-run**: it writes reproducible artifacts but does not produce statistics.
+> Current status (0.3.6, 2026-12-09): **26** runnable analysis types and **16** MCP tools. This release is not a new methods pack. Even when you only have a dataset and the experimental design is still unclear, the plugin first provides descriptives and lists a few plausible candidate methods that run only after you confirm them. This release also fixes an illegal regular-expression issue for correlation and regression on Windows, a bug that misclassified one-row-per-person wide tables as long format, and `[object Object]` values in descriptives tables. You can use design language such as “within-subjects” (组内), and colloquial names such as “reaction time” (反应时) can be matched to columns like `rt`. When you do not name a method, the plugin still offers confirmable suggestions based on the loaded table. Scale totals are suggestions only; the plugin does not compute them or reverse-score items automatically. Multifactor within-subjects designs still cannot be run. Generated `.jasp` files restore encoded column names (`jaspColumnN`) in result tables to the original variable names, and they write variable titles and SPSS value labels. Descriptives turn Shapiro-Wilk and the matrix scatter plot off by default; you can still turn them on when you ask. Excel (`.xlsx` / `.xls`) and SPSS (`.sav`) files can be loaded directly. Statistics, tables, plots, and `.jasp` files are produced only by the local JASP engine; the host only forwards and displays them. `RegressionLinear`, paired *t*, ANCOVA, and ANOVA are still marked beta. If local R/jaspTools is unavailable, the plugin falls back to **dry-run**: it writes reproducible artifacts but does not produce statistics.
 >
 > Source and releases: https://github.com/nanple/jasp-bridge
 > The bundled user guide is [GUIDE.md](GUIDE.md). A visual walkthrough is in `docs/visual-guide.pdf`. Sample data files are in `examples/demo.csv`, `examples/factor-demo.csv`, and `examples/mixed-demo.csv`.
@@ -83,7 +83,7 @@ You ⇄ WorkBuddy (chat / MCP host)
 
 ### 3.1 One-click install (recommended, option B)
 
-Download the official portable package [jasp-bridge-0.3.5-portable.zip](https://github.com/nanple/jasp-bridge/releases/download/v0.3.5/jasp-bridge-0.3.5-portable.zip) from the GitHub Release, unzip it, and run the following in that directory:
+Download the official portable package [jasp-bridge-0.3.6-portable.zip](https://github.com/nanple/jasp-bridge/releases/download/v0.3.6/jasp-bridge-0.3.6-portable.zip) from the GitHub Release, unzip it, and run the following in that directory:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\install.ps1
@@ -224,6 +224,10 @@ If you omit `JASP_PATH`, the plugin automatically detects traditional and Store 
 | `sem` | `SEM` | empirically verified (if no syntax is given, a suggested measurement model can be offered first and the analysis runs only after confirmation) |
 | `plssem` | `PLSSEM` | empirically verified (requires PLS composite-measurement syntax + bootstrap CIs) |
 | `mimic` | `MIMIC` | empirically verified (at least 3 indicators; predictors must be continuous or dichotomous) |
+| `measurement_invariance` | `confirmatoryFactorAnalysis` | empirically verified (multi-group CFA) |
+| `meta_analysis` | `ClassicalMetaAnalysis` | empirically verified |
+| `funnel_plot` | `FunnelPlot` | empirically verified |
+| `power` | `Power` | empirically verified (jaspPower; data optional) |
 | `latent_growth` | `LatentGrowthCurve` | empirically verified (at least 3 continuous repeated-measures variables) |
 | `mixed_lmm` | `MixedModelsLMM` | empirically verified (random intercept; optional random slopes) |
 | `mixed_glmm` | `MixedModelsGLMM` | empirically verified (binomial / Poisson / Gaussian families) |
@@ -335,8 +339,8 @@ The plugin still also writes reproducible artifacts (`request.json`, `run_analys
 
 ## 10. Roadmap
 
-- **Current (0.3.5):** Even when you only have a dataset and the experimental design is still unclear, the plugin first provides descriptives and confirmable candidate methods. This release also fixes an illegal regular-expression issue for correlation and regression on Windows, a bug that misclassified one-row-per-person wide tables as long format, and `[object Object]` values in descriptives tables. There are still 22 analysis types and 16 MCP tools; this is not a new methods pack. 0.3.4 already improved recognition of experimental descriptions and data columns (design language such as within- / between-subjects, colloquial aliases for column names, and confirmable suggestions when no method is named). Scale totals are suggestions only and are not computed automatically; multifactor within-subjects designs still cannot be run. 0.3.3 already restores encoded column names in generated `.jasp` result tables to the original variable names, and writes variable titles and value labels. 0.3.2 already turned Shapiro-Wilk and the matrix scatter plot off by default in descriptives. 0.3.1 already added direct Excel and SPSS loading. The host should display the tables, plots, and `.jasp` files returned by the plugin, and should not compute the statistics itself.
-- **Next (still not done for 3.0):** measurement invariance, meta-analysis, power analysis, more APA-like tables, and more reliable opening of `.jasp` files. If a plot already rendered as a PNG still shows encoded names, Refresh it in JASP. Also a more complete missing-data strategy (FIML).
+- **Current (0.3.6):** Even when you only have a dataset and the experimental design is still unclear, the plugin first provides descriptives and confirmable candidate methods. This release also fixes an illegal regular-expression issue for correlation and regression on Windows, a bug that misclassified one-row-per-person wide tables as long format, and `[object Object]` values in descriptives tables. There are still 22 analysis types and 16 MCP tools; this is not a new methods pack. 0.3.4 already improved recognition of experimental descriptions and data columns (design language such as within- / between-subjects, colloquial aliases for column names, and confirmable suggestions when no method is named). Scale totals are suggestions only and are not computed automatically; multifactor within-subjects designs still cannot be run. 0.3.3 already restores encoded column names in generated `.jasp` result tables to the original variable names, and writes variable titles and value labels. 0.3.2 already turned Shapiro-Wilk and the matrix scatter plot off by default in descriptives. 0.3.1 already added direct Excel and SPSS loading. The host should display the tables, plots, and `.jasp` files returned by the plugin, and should not compute the statistics itself.
+- **Next (still not done):** more APA-like tables, and more reliable opening of `.jasp` files. If a plot already rendered as a PNG still shows encoded names, Refresh it in JASP. Also a more complete missing-data strategy (FIML).
 
 ---
 
@@ -357,16 +361,16 @@ npm start        # start the MCP server over stdio (usually launched by WorkBudd
 **A. Portable zip (recommended for most users, option B)**
 
 ```powershell
-.\build-release.ps1 -Version 0.3.5 -IncludeNode
+.\build-release.ps1 -Version 0.3.6 -IncludeNode
 ```
 
 This produces:
 
 ```text
-dist/jasp-bridge-0.3.5-portable.zip
+dist/jasp-bridge-0.3.6-portable.zip
 ```
 
-The official 0.3.5 portable package is about 41 MB and includes `node_modules`, `src`, `scripts`, documentation, examples, and Windows `node.exe`. It does **not** include the roughly 1.7 GB JASP runtime. The runtime is copied from the user’s local JASP at install time. Without `-IncludeNode`, the zip is about 5.5 MB, and installation then depends on Node already present on the system or in WorkBuddy.
+The official 0.3.6 portable package is about 41 MB and includes `node_modules`, `src`, `scripts`, documentation, examples, and Windows `node.exe`. It does **not** include the roughly 1.7 GB JASP runtime. The runtime is copied from the user’s local JASP at install time. Without `-IncludeNode`, the zip is about 5.5 MB, and installation then depends on Node already present on the system or in WorkBuddy.
 
 **B. npm package (for developers; not published yet)**
 
@@ -375,7 +379,7 @@ If an npm package is published later, installation would look like `npm install 
 **C. Public download URLs**
 
 - Repository: https://github.com/nanple/jasp-bridge
-- Portable package: https://github.com/nanple/jasp-bridge/releases/download/v0.3.5/jasp-bridge-0.3.5-portable.zip
+- Portable package: https://github.com/nanple/jasp-bridge/releases/download/v0.3.6/jasp-bridge-0.3.6-portable.zip
 - Update manifest `latest.json`: https://github.com/nanple/jasp-bridge/releases/latest/download/latest.json
 
 ### 12.2 Options for slower GitHub access from mainland China
@@ -420,8 +424,8 @@ The `latest.json` format is documented in `latest.json.example`:
 
 ```json
 {
-  "version": "0.3.5",
-  "url": "https://.../jasp-bridge-0.3.5-portable.zip",
+  "version": "0.3.6",
+  "url": "https://.../jasp-bridge-0.3.6-portable.zip",
   "sha256": "<64-digit hex>",
   "notes": "release notes",
   "runtime_required": false,
@@ -456,7 +460,7 @@ Close WorkBuddy first, then run the returned command, for example:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File "$HOME\.workbuddy\jasp-bridge\update.ps1" `
-  -PackageDir "$HOME\.workbuddy\jasp-bridge\updates\0.3.5\package" `
+  -PackageDir "$HOME\.workbuddy\jasp-bridge\updates\0.3.6\package" `
   -InstallDir "$HOME\.workbuddy\jasp-bridge"
 ```
 
